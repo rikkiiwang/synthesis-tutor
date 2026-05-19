@@ -14,6 +14,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": resolve(__dirname, "./src"),
+      "@lesson-script": resolve(__dirname, "./lesson-script.ts"),
     },
   },
 });
