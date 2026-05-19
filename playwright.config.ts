@@ -14,6 +14,9 @@ export default defineConfig({
   use: {
     baseURL: "http://localhost:3000",
     trace: "on-first-retry",
+    // Pre-seed localStorage so the onboarding screen is bypassed in e2e —
+    // the onboarding flow itself is covered by the unit tests.
+    storageState: "./e2e/.storage-state.json",
   },
   projects: [
     {

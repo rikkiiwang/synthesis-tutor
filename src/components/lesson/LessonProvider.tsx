@@ -3,6 +3,7 @@
 import {
   createContext,
   useContext,
+  useEffect,
   useReducer,
   useRef,
   useState,
@@ -15,6 +16,10 @@ import {
   type LessonMode,
 } from "@/lib/lesson-engine/engine";
 import type { CheckMachine } from "@/lib/lesson-engine/check-machine";
+import {
+  loadProgress,
+  saveProgress,
+} from "@/lib/persistence/local-store";
 
 /** The lesson's overall outcome, derived from the engine + check machine. */
 export type LessonOutcome = "in-progress" | "passed" | "needs-review";
@@ -62,12 +67,26 @@ const LessonContext = createContext<LessonContextValue | null>(null);
 export function LessonProvider({ children }: { children: ReactNode }) {
   const engineRef = useRef<LessonEngine | null>(null);
   if (engineRef.current === null) {
-    engineRef.current = new LessonEngine();
+    // Hydrate from localStorage progress when present; otherwise the
+    // engine starts at the first script step.
+    const saved = loadProgress();
+    engineRef.current = new LessonEngine(saved?.currentStepId);
   }
   const engine = engineRef.current;
 
   const [, forceRender] = useReducer((n: number) => n + 1, 0);
-  const [mode, setMode] = useState<LessonMode>("student");
+  const [mode, setMode] = useState<LessonMode>(
+    () => loadProgress()?.mode ?? "student",
+  );
+
+  // Persist lesson progress on every nav / mode change.
+  const navCountForPersist = engine.getState().history.length;
+  useEffect(() => {
+    saveProgress({
+      currentStepId: engine.getState().currentStepId,
+      mode,
+    });
+  }, [navCountForPersist, mode, engine]);
 
   const state = engine.getState();
 

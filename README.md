@@ -14,8 +14,8 @@ and an **interactive fraction-bar manipulative** on the right. Designed for
 | Fraction World manipulative: tray of six block types, stage zone, two comparison lanes, Split / Combine / Reset gated by per-step `enabledActions` | **Working** |
 | Check stage: 4-of-5 pass bar with remediation routing and a terminal `checkFailed` state when the bar isn't met | **Working** |
 | AI helper side-chat in the rail (four pre-prompt chips → server-side `/api/ai-helper` proxy → Anthropic Messages API when `ANTHROPIC_API_KEY` is set, deterministic canned fallback otherwise) | **Partially wired** — chips return real replies via canned fallback always, and via Anthropic when a key is set. Free-text input is a deferred gap. |
-| Supabase auth / profile / progress | **Not implemented** — no package, no client, no schema, no fallback |
-| Persistent progress | **No** — lesson state is in-memory only and resets on page reload |
+| Profile (name + avatar) and lesson progress | **Mock/local mode** — localStorage-backed via `src/lib/persistence/local-store.ts`. First visit shows an onboarding screen; subsequent visits resume the saved step + mode and show the chosen name + avatar in the rail. A "Start over" button (`×` in the rail top-bar) clears it. |
+| Real Supabase auth / profile / progress (Postgres + RLS + auth flow) | **Not implemented** — the local-store module mirrors the shape of profile + progress so a future Supabase swap is mechanical; no `@supabase/*` package, no client, no schema in the repo. |
 
 The PRD's core deliverable — a single self-contained lesson with a
 conversational tutor and an interactive manipulative — is functional end to
@@ -160,10 +160,16 @@ Codex reviews. The non-obvious decisions made along the way:
   canned replies deliberately contain no digits or `/` characters so a
   fallback cannot leak numeric/fraction answers. **Free-text input is a
   documented deferred gap.**
-- **Supabase auth / profile / progress are not implemented.** No
+- **Profile + progress run in mock/local mode** via
+  `src/lib/persistence/local-store.ts` (the "mock fallback" the user
+  asked for). First visit shows an onboarding screen that captures name
+  + avatar; later visits resume the saved current step and mode. The
+  module's `Profile` / `Progress` types mirror what a Supabase row would
+  carry, so a future swap is mechanical.
+- **Real Supabase auth / profile / progress is not implemented.** No
   `@supabase/*` packages, no client, no schema migration, no row-level
-  security policies, no mock-mode fallback. The objective described this
-  layer; the autonomous shift hit its 8-hour cap before reaching it.
+  security policies. The mock layer satisfies the demo; real Supabase is
+  a documented follow-up.
 - **`lesson-script.ts` lives at the repo root** (the user's authored
   content) and is imported via a `@lesson-script` tsconfig + Vitest path
   alias.

@@ -1,0 +1,14 @@
+{
+  "cookies": [],
+  "origins": [
+    {
+      "origin": "http://localhost:3000",
+      "localStorage": [
+        {
+          "name": "synthesis-tutor:profile:v1",
+          "value": "{\"name\":\"E2E\",\"avatar\":\"🦊\"}"
+        }
+      ]
+    }
+  ]
+}
