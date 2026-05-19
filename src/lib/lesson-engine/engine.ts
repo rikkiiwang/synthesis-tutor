@@ -4,8 +4,14 @@
  * branches. Check-stage scoring/remediation (Task 4) and chapter navigation
  * (Task 5) build on this core.
  */
-import { LESSON_STEPS, type LessonStep, type FractionAction } from "@lesson-script";
-import { getStep, classifyTransition } from "./script-index";
+import {
+  LESSON_STEPS,
+  LESSON_CHAPTERS,
+  type LessonStep,
+  type LessonStage,
+  type FractionAction,
+} from "@lesson-script";
+import { getStep, getChapter, classifyTransition } from "./script-index";
 import {
   evaluateChoice,
   evaluateMultiChoice,
@@ -13,9 +19,21 @@ import {
   evaluateFraction,
   type AnswerResult,
 } from "./evaluators";
+import { CheckMachine } from "./check-machine";
 
 /** The terminal step id; reaching it completes the lesson. */
 export const CELEBRATION_STEP_ID = "celebration";
+
+/** Chapter ids in script order, used for ordering and lock logic. */
+const CHAPTER_ORDER: LessonStage[] = LESSON_CHAPTERS.map((c) => c.id);
+
+/** Position of a chapter in script order (-1 if unknown). */
+function chapterIndex(stage: LessonStage): number {
+  return CHAPTER_ORDER.indexOf(stage);
+}
+
+/** Lesson navigation mode — students are locked to unlocked chapters. */
+export type LessonMode = "student" | "admin";
 
 /** A student's answer to a non-workspace step. */
 export type StudentAnswer =
@@ -63,6 +81,11 @@ export interface LessonEngineState {
 export class LessonEngine {
   private state: LessonEngineState;
   private workspaceSatisfied = false;
+  private readonly completedChapterIds = new Set<LessonStage>();
+  /** Furthest chapter (by script order) the student has progressed into. */
+  private highestChapterIndexReached: number;
+  /** The check-stage machine; replaced on chapter jumps so it starts fresh. */
+  private checkMachine = new CheckMachine();
 
   constructor(startStepId: string = LESSON_STEPS[0].id) {
     this.state = {
@@ -71,6 +94,8 @@ export class LessonEngine {
       feedback: null,
       complete: startStepId === CELEBRATION_STEP_ID,
     };
+    const startStage = getStep(startStepId)?.stage;
+    this.highestChapterIndexReached = startStage ? chapterIndex(startStage) : 0;
   }
 
   /** A snapshot of engine state. */
@@ -230,13 +255,94 @@ export class LessonEngine {
     }
   }
 
-  /** Move to a step, recording history and completion. */
+  /** Move to a step, recording history, chapter completion, and completion. */
   private transitionTo(stepId: string): void {
+    const prevStage = this.currentStep.stage;
+    const nextStage = getStep(stepId)?.stage;
+
     this.state.currentStepId = stepId;
     this.state.history.push(stepId);
     this.workspaceSatisfied = false;
+
+    // Advancing forward into a later chapter completes the prior chapter.
+    if (
+      nextStage &&
+      nextStage !== prevStage &&
+      chapterIndex(nextStage) > chapterIndex(prevStage)
+    ) {
+      this.completedChapterIds.add(prevStage);
+    }
+    if (nextStage) {
+      this.highestChapterIndexReached = Math.max(
+        this.highestChapterIndexReached,
+        chapterIndex(nextStage),
+      );
+    }
+
     if (stepId === CELEBRATION_STEP_ID) {
       this.state.complete = true;
     }
+  }
+
+  /** The chapter (stage) the current step belongs to. */
+  get currentChapter(): LessonStage {
+    return this.currentStep.stage;
+  }
+
+  /** Chapters the student has finished, in script order. */
+  get completedChapters(): LessonStage[] {
+    return CHAPTER_ORDER.filter((c) => this.completedChapterIds.has(c));
+  }
+
+  /** The check-stage machine for the current run. */
+  getCheckMachine(): CheckMachine {
+    return this.checkMachine;
+  }
+
+  /**
+   * Whether navigation to a chapter is allowed. `admin` may go anywhere;
+   * `student` is limited to every chapter up to and including the furthest
+   * one they have reached (so revisiting an earlier chapter never locks the
+   * in-progress one), plus the current chapter.
+   */
+  canNavigateTo(chapterId: LessonStage, mode: LessonMode): boolean {
+    const index = chapterIndex(chapterId);
+    if (index < 0) return false;
+    if (mode === "admin") return true;
+    return (
+      chapterId === this.currentChapter ||
+      index <= this.highestChapterIndexReached
+    );
+  }
+
+  /**
+   * Jump to a chapter's first step. A manual navigation jump resets transient
+   * state (feedback, workspace, and the check machine — a fresh instance) so
+   * it never starts from stale data; `completedChapters` (progress) is
+   * preserved. Returns whether navigation happened.
+   *
+   * `preserveCheckMachine` is used by the check-stage's own formal-loop
+   * routing: that automated re-entry into the formal chapter must keep the
+   * existing `CheckMachine` (its `formalLoopConsumed` flag enforces the
+   * one-loop cap), unlike a manual jump.
+   */
+  goToChapter(
+    chapterId: LessonStage,
+    mode: LessonMode,
+    options: { preserveCheckMachine?: boolean } = {},
+  ): boolean {
+    if (!this.canNavigateTo(chapterId, mode)) return false;
+    const chapter = getChapter(chapterId);
+    if (!chapter) return false;
+
+    this.state.currentStepId = chapter.firstStepId;
+    this.state.history.push(chapter.firstStepId);
+    this.state.feedback = null;
+    this.state.complete = chapter.firstStepId === CELEBRATION_STEP_ID;
+    this.workspaceSatisfied = false;
+    if (!options.preserveCheckMachine) {
+      this.checkMachine = new CheckMachine();
+    }
+    return true;
   }
 }
