@@ -68,7 +68,7 @@ describe("ScriptedTutor — numeric rendering", () => {
 });
 
 describe("ScriptedTutor — workspace placeholder", () => {
-  it("shows the workspace placeholder and can advance past a workspace step", () => {
+  it("shows the workspace control with Continue disabled until satisfied", () => {
     render(
       <LessonProvider>
         <AdminNav />
@@ -79,12 +79,8 @@ describe("ScriptedTutor — workspace placeholder", () => {
     fireEvent.click(screen.getByRole("button", { name: "Mia ate more" }));
     fireEvent.click(screen.getByRole("button", { name: "Let's go!" }));
     expect(screen.getByTestId("workspace-pending")).toBeInTheDocument();
-
-    // The placeholder must not dead-end the lesson.
-    fireEvent.click(screen.getByTestId("workspace-mark-done"));
-    fireEvent.click(screen.getByTestId("workspace-continue"));
-    expect(screen.getByTestId("tutor-prompt").textContent).not.toContain(
-      "build a whole bar in 3 different ways",
-    );
+    // Without FractionWorld in the harness, workspaceSatisfied stays false
+    // and Continue is disabled — the integration test exercises the real flow.
+    expect(screen.getByTestId("workspace-continue")).toBeDisabled();
   });
 });

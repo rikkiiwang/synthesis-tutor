@@ -208,16 +208,19 @@ function FractionControl({ placeholder }: { placeholder?: string }) {
 }
 
 /**
- * Placeholder for steps that need the Fraction World manipulative. Until the
- * manipulative key result lands, a clearly-labelled placeholder control lets
- * the student satisfy the workspace and continue, so the lesson is walkable
- * end to end. The real Fraction World will drive `setWorkspaceSatisfied`.
+ * Workspace-step rail UI. The Fraction World drives `workspaceSatisfied`
+ * via real placement; this component just exposes the right rail control
+ * for each workspace interaction kind:
+ *   - non-check `workspace_only` → Continue, disabled until satisfied;
+ *   - check `workspace_only` (check_q4) → Submit (one-shot, always
+ *     available — an unsatisfied state scores wrong but still advances);
+ *   - `workspace_then_confirm` → the confirm option buttons, each disabled
+ *     until satisfied.
  */
 function WorkspacePlaceholder() {
   const {
     currentStep,
     workspaceSatisfied,
-    setWorkspaceSatisfied,
     confirmWorkspaceStep,
     submitCheckWorkspace,
     submitAnswer,
@@ -227,58 +230,39 @@ function WorkspacePlaceholder() {
 
   return (
     <div className={styles.workspaceNote} data-testid="workspace-pending">
-      <p>
-        Use the fraction blocks in the workspace to continue. (Interactive
-        workspace coming soon — use the placeholder control for now.)
-      </p>
+      <p>Arrange the fraction blocks in the workspace to continue.</p>
 
-      {!workspaceSatisfied && (
-        <button
-          type="button"
-          className={styles.submit}
-          data-testid="workspace-mark-done"
-          onClick={() => setWorkspaceSatisfied(true)}
-        >
-          Mark blocks arranged ✓
-        </button>
-      )}
-
-      {/*
-        A check-stage workspace step is one-shot: Submit is always available
-        and scores correct/incorrect from the current workspace state, so an
-        unsatisfied arrangement counts wrong rather than trapping the student.
-      */}
       {interaction.kind === "workspace_only" && isCheckWorkspace && (
         <button
           type="button"
           className={styles.submit}
-          data-testid="workspace-continue"
+          data-testid="workspace-submit"
           onClick={() => submitCheckWorkspace()}
         >
           Submit
         </button>
       )}
 
-      {workspaceSatisfied &&
-        interaction.kind === "workspace_only" &&
-        !isCheckWorkspace && (
-          <button
-            type="button"
-            className={styles.submit}
-            data-testid="workspace-continue"
-            onClick={() => confirmWorkspaceStep()}
-          >
-            Continue
-          </button>
-        )}
+      {interaction.kind === "workspace_only" && !isCheckWorkspace && (
+        <button
+          type="button"
+          className={styles.submit}
+          data-testid="workspace-continue"
+          disabled={!workspaceSatisfied}
+          onClick={() => confirmWorkspaceStep()}
+        >
+          Continue
+        </button>
+      )}
 
-      {workspaceSatisfied &&
-        interaction.kind === "workspace_then_confirm" &&
+      {interaction.kind === "workspace_then_confirm" &&
         interaction.options.map((option) => (
           <button
             key={option.id}
             type="button"
             className={styles.choice}
+            data-testid={`workspace-confirm-${option.id}`}
+            disabled={!workspaceSatisfied}
             onClick={() =>
               submitAnswer({ kind: "choice", optionId: option.id })
             }
