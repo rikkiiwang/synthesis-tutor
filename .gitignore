@@ -11,6 +11,15 @@ node_modules/
 .next/
 out/
 build/
+*.tsbuildinfo
+
+# Playwright
+/test-results/
+/playwright-report/
+/playwright/.cache/
+
+# Vercel
+.vercel
 
 # Environment files
 .env
