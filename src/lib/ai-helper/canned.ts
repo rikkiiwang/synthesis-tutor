@@ -13,7 +13,8 @@ export type ChipId =
   | "tell-more"
   | "give-hint"
   | "explain-other"
-  | "more-practice";
+  | "more-practice"
+  | "free-text";
 
 /** Generic replies, used outside the check stage. */
 const GENERIC: Record<ChipId, string> = {
@@ -25,6 +26,8 @@ const GENERIC: Record<ChipId, string> = {
     "Imagine sharing a chocolate bar. Two halves and four quarters cover the same bar, even though the pieces look different.",
   "more-practice":
     "Try this with your blocks: build one half using only quarters, then using only sixths. Notice how many pieces each one takes.",
+  "free-text":
+    "That's a great question! Try playing with the blocks to see what fits. I'm here if you want a hint.",
 };
 
 /**
@@ -40,6 +43,8 @@ const CHECK_STAGE: Record<ChipId, string> = {
     "Two arrangements that cover the very same amount of space are the same fraction, even when the pieces look different.",
   "more-practice":
     "Once you finish this check, I can give you another practice problem to try.",
+  "free-text":
+    "We are in the final check, so I cannot answer directly. Try your best — think about which pieces could cover the same amount.",
 };
 
 /** Pick the canned reply for a chip + current lesson stage. */
@@ -47,6 +52,7 @@ export function cannedReply(chipId: ChipId, stage: LessonStage): string {
   return stage === "check" ? CHECK_STAGE[chipId] : GENERIC[chipId];
 }
 
+/** The pre-prompt chips shown in the rail (excludes the free-text path). */
 export const CHIP_IDS: ChipId[] = [
   "tell-more",
   "give-hint",
@@ -59,4 +65,5 @@ export const CHIP_LABELS: Record<ChipId, string> = {
   "give-hint": "Give me a hint",
   "explain-other": "Explain another way",
   "more-practice": "More practice",
+  "free-text": "Your question",
 };

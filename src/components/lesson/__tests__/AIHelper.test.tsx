@@ -41,4 +41,26 @@ describe("AIHelper", () => {
       expect(messages.textContent?.length ?? 0).toBeGreaterThan(20);
     });
   });
+
+  it("sends a free-text question and appends the reply", async () => {
+    render(
+      <LessonProvider>
+        <AIHelper />
+      </LessonProvider>,
+    );
+    const input = screen.getByTestId("ai-input");
+    const send = screen.getByTestId("ai-send");
+
+    // Send is disabled until the input has content.
+    expect(send).toBeDisabled();
+    fireEvent.change(input, { target: { value: "Why are halves and quarters equal?" } });
+    expect(send).toBeEnabled();
+
+    fireEvent.click(send);
+    await waitFor(() => {
+      const messages = screen.getByTestId("ai-messages");
+      expect(messages.textContent).toContain("Why are halves and quarters equal?");
+      expect(messages.textContent?.length ?? 0).toBeGreaterThan(30);
+    });
+  });
 });

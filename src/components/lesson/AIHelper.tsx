@@ -19,6 +19,8 @@ interface ExchangeEntry {
   source: "anthropic" | "canned";
 }
 
+type Pending = ChipId | null;
+
 /**
  * AIHelper — the rail's side-chat. Pre-prompt chips POST to /api/ai-helper
  * which proxies Anthropic when ANTHROPIC_API_KEY is set, or returns a
@@ -29,11 +31,12 @@ interface ExchangeEntry {
 export function AIHelper() {
   const { currentStep, feedback } = useLesson();
   const [exchanges, setExchanges] = useState<ExchangeEntry[]>([]);
-  const [pendingChip, setPendingChip] = useState<ChipId | null>(null);
+  const [pending, setPending] = useState<Pending>(null);
+  const [draft, setDraft] = useState("");
 
-  const ask = async (chipId: ChipId) => {
-    if (pendingChip) return;
-    setPendingChip(chipId);
+  const ask = async (chipId: ChipId, studentQuestion?: string) => {
+    if (pending) return;
+    setPending(chipId);
 
     const payload: AIHelperRequest = {
       chipId,
@@ -45,6 +48,7 @@ export function AIHelper() {
         visibleBlocks: [],
         selectedBlocks: [],
       },
+      studentQuestion,
     };
 
     let reply = cannedReply(chipId, currentStep.stage);
@@ -71,12 +75,23 @@ export function AIHelper() {
       {
         id: prev.length + 1,
         chipId,
-        question: CHIP_LABELS[chipId],
+        question:
+          chipId === "free-text" && studentQuestion
+            ? studentQuestion
+            : CHIP_LABELS[chipId],
         reply,
         source,
       },
     ]);
-    setPendingChip(null);
+    setPending(null);
+  };
+
+  const sendDraft = (e: React.FormEvent) => {
+    e.preventDefault();
+    const text = draft.trim();
+    if (!text || pending) return;
+    setDraft("");
+    void ask("free-text", text);
   };
 
   return (
@@ -93,13 +108,33 @@ export function AIHelper() {
             type="button"
             className={styles.chip}
             data-testid={`ai-chip-${id}`}
-            disabled={pendingChip !== null}
+            disabled={pending !== null}
             onClick={() => ask(id)}
           >
             {CHIP_LABELS[id]}
           </button>
         ))}
       </div>
+      <form className={styles.askForm} onSubmit={sendDraft}>
+        <input
+          type="text"
+          data-testid="ai-input"
+          className={styles.input}
+          placeholder="Ask the tutor anything…"
+          value={draft}
+          maxLength={200}
+          onChange={(e) => setDraft(e.target.value)}
+          disabled={pending !== null}
+        />
+        <button
+          type="submit"
+          data-testid="ai-send"
+          className={styles.send}
+          disabled={pending !== null || draft.trim().length === 0}
+        >
+          Send
+        </button>
+      </form>
       <ul className={styles.messages} data-testid="ai-messages">
         {exchanges.map((e) => (
           <li key={e.id} className={styles.message}>
@@ -107,7 +142,7 @@ export function AIHelper() {
             <span className={styles.messageA}>{e.reply}</span>
           </li>
         ))}
-        {pendingChip && (
+        {pending && (
           <li className={`${styles.message} ${styles.messagePending}`} data-testid="ai-pending">
             …
           </li>

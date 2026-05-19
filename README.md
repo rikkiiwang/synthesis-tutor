@@ -13,7 +13,7 @@ and an **interactive fraction-bar manipulative** on the right. Designed for
 | Tutor Rail: prompt, choice/numeric/fraction/multi-choice controls, feedback, chapter navigator with student/admin mode | **Working** |
 | Fraction World manipulative: tray of six block types, stage zone, two comparison lanes, Split / Combine / Reset gated by per-step `enabledActions` | **Working** |
 | Check stage: 4-of-5 pass bar with remediation routing and a terminal `checkFailed` state when the bar isn't met | **Working** |
-| AI helper side-chat in the rail (four pre-prompt chips → server-side `/api/ai-helper` proxy → Anthropic Messages API when `ANTHROPIC_API_KEY` is set, deterministic canned fallback otherwise) | **Partially wired** — chips return real replies via canned fallback always, and via Anthropic when a key is set. Free-text input is a deferred gap. |
+| AI helper side-chat in the rail (four pre-prompt chips + free-text input → server-side `/api/ai-helper` proxy → Anthropic Messages API when `ANTHROPIC_API_KEY` is set, deterministic canned fallback otherwise) | **Wired** — chips and free-text input both return real replies via canned fallback always, and via Anthropic when a key is set. |
 | Profile (name + avatar) and lesson progress | **Mock/local mode** — localStorage-backed via `src/lib/persistence/local-store.ts`. First visit shows an onboarding screen; subsequent visits resume the saved step + mode and show the chosen name + avatar in the rail. A "Start over" button (`×` in the rail top-bar) clears it. |
 | Real Supabase auth / profile / progress (Postgres + RLS + auth flow) | **Not implemented** — the local-store module mirrors the shape of profile + progress so a future Supabase swap is mechanical; no `@supabase/*` package, no client, no schema in the repo. |
 
@@ -151,15 +151,15 @@ Codex reviews. The non-obvious decisions made along the way:
   exactly equal.
 - **Workspace state resets on every lesson move** (`navCount`-keyed), so
   re-navigation back to the same step still starts from an empty workspace.
-- **AI helper rail is partially wired.** The four chips (Tell me more,
-  Give me a hint, Explain another way, More practice) POST to a
-  server-side `/api/ai-helper` route. With `ANTHROPIC_API_KEY` set, the
-  route calls Anthropic Messages (`claude-haiku-4-5`); without a key (or
-  on any error) it returns a deterministic canned reply so the demo
-  always works. The helper never advances the lesson and check-stage
-  canned replies deliberately contain no digits or `/` characters so a
-  fallback cannot leak numeric/fraction answers. **Free-text input is a
-  documented deferred gap.**
+- **AI helper rail is wired.** The four pre-prompt chips (Tell me more,
+  Give me a hint, Explain another way, More practice) **and a free-text
+  question input** POST to a server-side `/api/ai-helper` route. With
+  `ANTHROPIC_API_KEY` set, the route calls Anthropic Messages
+  (`claude-haiku-4-5`); without a key (or on any error) it returns a
+  deterministic canned reply so the demo always works. The helper never
+  advances the lesson and check-stage canned replies deliberately
+  contain no digits or `/` characters so a fallback cannot leak
+  numeric/fraction answers.
 - **Profile + progress run in mock/local mode** via
   `src/lib/persistence/local-store.ts` (the "mock fallback" the user
   asked for). First visit shows an onboarding screen that captures name
