@@ -1,9 +1,11 @@
 import styles from "./TutorRail.module.css";
+import { ChapterNavigator } from "./lesson/ChapterNavigator";
+import { ScriptedTutor } from "./lesson/ScriptedTutor";
 
 /**
  * TutorRail — the left pane. Holds the scripted tutor (the graded core) and
- * the AI helper (secondary). Every part architecture.md assigns to the rail
- * is present here as a placeholder region; later key results add the logic.
+ * the AI helper (secondary). The scripted-tutor and chapter-navigator regions
+ * are their own components; later key results wire them to the lesson engine.
  */
 export function TutorRail() {
   return (
@@ -31,37 +33,9 @@ export function TutorRail() {
         </button>
       </header>
 
-      <nav
-        className={styles.navigator}
-        data-testid="chapter-navigator"
-        aria-label="Chapter navigator"
-      >
-        <span className={styles.label}>Lesson</span>
-        <span className={styles.navTitle}>Different Names, Same Amount</span>
-        <span className={styles.chapterChip}>Explore ▾</span>
-      </nav>
+      <ChapterNavigator />
 
-      <section
-        className={styles.scriptedTutor}
-        data-testid="scripted-tutor"
-        aria-label="Scripted tutor"
-      >
-        <div className={styles.prompt} data-testid="tutor-prompt">
-          The tutor&apos;s question will appear here.
-        </div>
-        <div
-          className={styles.choiceButtons}
-          data-testid="choice-buttons"
-          aria-label="Answer choices"
-        >
-          <button type="button" className={styles.choice} disabled>
-            Answer option
-          </button>
-        </div>
-        <div className={styles.feedback} data-testid="feedback-message">
-          Encouraging feedback will appear here.
-        </div>
-      </section>
+      <ScriptedTutor />
 
       <section
         className={styles.aiHelper}
