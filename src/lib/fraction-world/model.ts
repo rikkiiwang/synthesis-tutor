@@ -97,6 +97,17 @@ export interface FractionBlock {
 export interface WorkspaceState {
   blocks: FractionBlock[];
   locked: boolean;
+  /** Monotonic counter used to mint unique block ids. */
+  seq: number;
+}
+
+/** Format a fraction as a human label ("1 whole", "1/4", "3/8"). */
+export function fractionLabel(numerator: number, denominator: number): string {
+  const r = reduce({ numerator, denominator });
+  if (r.denominator === 1) {
+    return r.numerator === 1 ? "1 whole" : `${r.numerator} wholes`;
+  }
+  return `${r.numerator}/${r.denominator}`;
 }
 
 /** A reusable tray block type (the palette; never consumed). */
@@ -142,5 +153,5 @@ export function laneSum(
 
 /** A fresh, empty workspace. */
 export function emptyWorkspace(): WorkspaceState {
-  return { blocks: [], locked: false };
+  return { blocks: [], locked: false, seq: 0 };
 }
