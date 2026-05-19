@@ -32,6 +32,12 @@ export interface LessonContextValue {
   outcome: LessonOutcome;
   currentChapter: LessonStage;
   completedChapters: LessonStage[];
+  /**
+   * Increments on every lesson move — a transition or a (re-)navigation,
+   * even back to the same step. Consumers key "reset on step change" effects
+   * on this so a same-step re-navigation still resets.
+   */
+  navCount: number;
   mode: LessonMode;
   setMode: (mode: LessonMode) => void;
   enabledActions: LessonStep["enabledActions"];
@@ -104,6 +110,7 @@ export function LessonProvider({ children }: { children: ReactNode }) {
     outcome,
     currentChapter: engine.currentChapter,
     completedChapters: engine.completedChapters,
+    navCount: state.history.length,
     mode,
     setMode,
     enabledActions: engine.enabledActions,

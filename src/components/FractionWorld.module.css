@@ -2,7 +2,7 @@
   flex: 1;
   height: 100%;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
   background: #2f5d50;
   background-image: radial-gradient(
@@ -12,20 +12,116 @@
   );
   color: #eaf3ef;
   overflow: hidden;
+  padding: 1.25rem;
 }
 
-.placeholder {
-  text-align: center;
-  padding: 2rem;
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  max-width: 720px;
 }
 
-.placeholderTitle {
-  font-size: 1.6rem;
-  font-weight: 700;
-  margin-bottom: 0.5rem;
+.tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.6rem;
+  background: rgba(0, 0, 0, 0.18);
+  border-radius: 0.7rem;
 }
 
-.placeholderText {
-  font-size: 1rem;
+.trayBlock {
+  padding: 0.5rem 0.85rem;
+  border: 1px solid #6fae9c;
+  border-radius: 0.5rem;
+  background: #244a40;
+  color: #eaf3ef;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.trayBlockArmed {
+  background: #f0a64e;
+  border-color: #f0a64e;
+  color: #1f2733;
+}
+
+.resetButton {
+  margin-left: auto;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid #6fae9c;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: #eaf3ef;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.stage,
+.lane {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 2px dashed #6fae9c;
+  border-radius: 0.7rem;
+  background: rgba(0, 0, 0, 0.12);
+  color: inherit;
+  cursor: pointer;
+}
+
+.stage {
+  flex: 1;
+  min-height: 7rem;
+  padding: 0.8rem;
+}
+
+.comparison {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.lane {
+  min-height: 3.2rem;
+  padding: 0.5rem 0.8rem;
+}
+
+.zoneLabel {
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: #b7ccc3;
+}
+
+.blockRow {
+  display: flex;
+  flex-wrap: wrap;
+  /* No gap: bars sit flush so their widths stay proportional to value;
+     the per-bar border provides visual separation. */
+  gap: 0;
+  margin-top: 0.4rem;
+  width: 100%;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 2.5rem;
+  height: 2.4rem;
+  padding: 0 0.3rem;
+  border: 2px solid #1f3a32;
+  border-radius: 0.35rem;
+  background: #ffd27a;
+  color: #1f2733;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.barSelected {
+  outline: 3px solid #f0a64e;
+  outline-offset: 1px;
 }
