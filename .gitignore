@@ -1,0 +1,27 @@
+# Night shift run state
+.night-shift/
+
+# Brainstorming visual companion
+.superpowers/
+
+# Dependencies
+node_modules/
+
+# Next.js build output
+.next/
+out/
+build/
+
+# Environment files
+.env
+.env*.local
+
+# Misc
+.DS_Store
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Editor
+.claude/settings.local.json
