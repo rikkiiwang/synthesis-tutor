@@ -1,6 +1,7 @@
 import styles from "./TutorRail.module.css";
 import { ChapterNavigator } from "./lesson/ChapterNavigator";
 import { ScriptedTutor } from "./lesson/ScriptedTutor";
+import { AIHelper } from "./lesson/AIHelper";
 
 /**
  * TutorRail — the left pane. Holds the scripted tutor (the graded core) and
@@ -37,24 +38,7 @@ export function TutorRail() {
 
       <ScriptedTutor />
 
-      <section
-        className={styles.aiHelper}
-        data-testid="ai-helper"
-        aria-label="AI helper"
-      >
-        <span className={styles.label}>Ask the Tutor</span>
-        <div className={styles.chips}>
-          <button type="button" className={styles.chip} disabled>
-            Tell me more
-          </button>
-          <button type="button" className={styles.chip} disabled>
-            Give me a hint
-          </button>
-          <button type="button" className={styles.chip} disabled>
-            More practice
-          </button>
-        </div>
-      </section>
+      <AIHelper />
     </aside>
   );
 }

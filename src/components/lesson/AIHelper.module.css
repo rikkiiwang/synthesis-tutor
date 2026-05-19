@@ -1,0 +1,70 @@
+.helper {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #2c3744;
+}
+
+.label {
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8b97a6;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.chip {
+  padding: 0.4rem 0.7rem;
+  border: 1px solid #3a4858;
+  border-radius: 999px;
+  background: #243040;
+  color: #c7d0db;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.chip:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.messages {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-height: 14rem;
+  overflow-y: auto;
+}
+
+.message {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.5rem 0.6rem;
+  background: #2c3744;
+  border-radius: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.messageQ {
+  font-weight: 700;
+  color: #f0a64e;
+  font-size: 0.75rem;
+}
+
+.messageA {
+  color: #e8edf2;
+  line-height: 1.35;
+}
+
+.messagePending {
+  align-self: flex-start;
+  color: #8b97a6;
+}

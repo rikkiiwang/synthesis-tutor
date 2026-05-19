@@ -13,7 +13,7 @@ and an **interactive fraction-bar manipulative** on the right. Designed for
 | Tutor Rail: prompt, choice/numeric/fraction/multi-choice controls, feedback, chapter navigator with student/admin mode | **Working** |
 | Fraction World manipulative: tray of six block types, stage zone, two comparison lanes, Split / Combine / Reset gated by per-step `enabledActions` | **Working** |
 | Check stage: 4-of-5 pass bar with remediation routing and a terminal `checkFailed` state when the bar isn't met | **Working** |
-| AI helper side-chat in the rail | **UI placeholder only** — buttons are inert; no Anthropic API route is wired |
+| AI helper side-chat in the rail (four pre-prompt chips → server-side `/api/ai-helper` proxy → Anthropic Messages API when `ANTHROPIC_API_KEY` is set, deterministic canned fallback otherwise) | **Partially wired** — chips return real replies via canned fallback always, and via Anthropic when a key is set. Free-text input is a deferred gap. |
 | Supabase auth / profile / progress | **Not implemented** — no package, no client, no schema, no fallback |
 | Persistent progress | **No** — lesson state is in-memory only and resets on page reload |
 
@@ -151,10 +151,15 @@ Codex reviews. The non-obvious decisions made along the way:
   exactly equal.
 - **Workspace state resets on every lesson move** (`navCount`-keyed), so
   re-navigation back to the same step still starts from an empty workspace.
-- **AI helper rail is a UI placeholder only.** The chips
-  ("Tell me more", "Give me a hint", "More practice") are inert; there is
-  no Anthropic Messages API route. The objective specified Claude
-  `claude-haiku-4-5` once implemented.
+- **AI helper rail is partially wired.** The four chips (Tell me more,
+  Give me a hint, Explain another way, More practice) POST to a
+  server-side `/api/ai-helper` route. With `ANTHROPIC_API_KEY` set, the
+  route calls Anthropic Messages (`claude-haiku-4-5`); without a key (or
+  on any error) it returns a deterministic canned reply so the demo
+  always works. The helper never advances the lesson and check-stage
+  canned replies deliberately contain no digits or `/` characters so a
+  fallback cannot leak numeric/fraction answers. **Free-text input is a
+  documented deferred gap.**
 - **Supabase auth / profile / progress are not implemented.** No
   `@supabase/*` packages, no client, no schema migration, no row-level
   security policies, no mock-mode fallback. The objective described this
