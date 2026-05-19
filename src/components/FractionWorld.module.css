@@ -48,6 +48,32 @@
   color: #1f2733;
 }
 
+.trayBlock:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.actionButton {
+  padding: 0.5rem 0.95rem;
+  border: 1px solid #6fae9c;
+  border-radius: 0.5rem;
+  background: #244a40;
+  color: #eaf3ef;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.actionButton:disabled,
+.resetButton:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 .resetButton {
   margin-left: auto;
   padding: 0.5rem 0.85rem;
@@ -71,12 +97,6 @@
   cursor: pointer;
 }
 
-.stage {
-  flex: 1;
-  min-height: 7rem;
-  padding: 0.8rem;
-}
-
 .comparison {
   display: flex;
   flex-direction: column;
@@ -84,8 +104,34 @@
 }
 
 .lane {
-  min-height: 3.2rem;
-  padding: 0.5rem 0.8rem;
+  min-height: 3.6rem;
+  padding: 0.55rem 0.8rem;
+}
+
+.stageZone {
+  flex: 1;
+  min-height: 7rem;
+}
+
+.zoneHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.placeButton {
+  padding: 0.3rem 0.7rem;
+  border: 1px solid #6fae9c;
+  border-radius: 0.4rem;
+  background: #244a40;
+  color: #eaf3ef;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.placeButton:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .zoneLabel {

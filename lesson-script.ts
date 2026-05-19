@@ -287,7 +287,7 @@ export const LESSON_STEPS: LessonStep[] = [
         },
       ],
     },
-    enabledActions: ["select", "place_in_comparison"],
+    enabledActions: ["select", "place_in_comparison", "reset"],
     workspaceLocked: false,
     expectedWorkspaceState: {
       description: "1/2 block above, two 1/4 blocks below in comparison zone",

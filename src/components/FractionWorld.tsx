@@ -14,11 +14,12 @@ import styles from "./FractionWorld.module.css";
 
 /**
  * FractionWorld — the interactive manipulative pane. Holds the workspace
- * state and renders the tray, the stage, and the two comparison lanes.
+ * state, renders the tray / stage / comparison lanes, and gates every
+ * interaction by the current lesson step's `enabledActions`.
  *
  * Interaction is two-tap: tap a tray block to "arm" it, then tap a drop
- * target (stage or a comparison lane) to place it. Action controls and
- * `enabledActions` gating arrive in later tasks.
+ * target to place it. Placed bars are tap-to-select; Split / Combine / Reset
+ * act on the selection.
  */
 export function FractionWorld() {
   const [workspace, dispatch] = useReducer(
@@ -28,23 +29,25 @@ export function FractionWorld() {
   );
   const [armed, setArmed] = useState<TrayBlockType | null>(null);
 
-  const { currentStep, navCount, workspaceSatisfied, setWorkspaceSatisfied } =
-    useLesson();
+  const {
+    currentStep,
+    navCount,
+    enabledActions,
+    workspaceSatisfied,
+    setWorkspaceSatisfied,
+  } = useLesson();
 
-  // Clear the workspace (and any armed tray block) on every lesson move, so
-  // each workspace task starts from a blank slate — a leftover block would
-  // make the next step's target unreachable when the UI only adds blocks.
-  // Keyed on `navCount` (not the step id) so a re-navigation back to the
-  // same step still resets.
+  const can = (action: string) => enabledActions.includes(action as never);
+  const canPlace = can("place_in_stage") || can("place_in_comparison");
+
+  // Clear the workspace (and any armed block) on every lesson move.
   useEffect(() => {
     dispatch({ type: "reset" });
     setArmed(null);
   }, [navCount]);
 
-  // Report workspace satisfaction up to the lesson engine. Re-runs on every
-  // workspace change and whenever the current step changes (the engine
-  // resets satisfaction on transitions while this state persists locally).
-  // Only pushes a changed value, so this cannot loop.
+  // Report workspace satisfaction to the lesson engine. Only pushes a changed
+  // value, so this cannot loop.
   useEffect(() => {
     const expected = currentStep.expectedWorkspaceState;
     const satisfied = expected
@@ -56,14 +59,18 @@ export function FractionWorld() {
   }, [workspace, currentStep, workspaceSatisfied, setWorkspaceSatisfied]);
 
   const placeInStage = () => {
-    if (!armed) return;
+    if (!armed || !can("place_in_stage")) return;
     dispatch({ type: "place_in_stage", blockType: armed });
     setArmed(null);
   };
   const placeInLane = (lane: "a" | "b") => {
-    if (!armed) return;
+    if (!armed || !can("place_in_comparison")) return;
     dispatch({ type: "place_in_comparison", blockType: armed, lane });
     setArmed(null);
+  };
+  const selectBlock = (id: string) => {
+    if (!can("select")) return;
+    dispatch({ type: "select", blockId: id });
   };
 
   const stageBlocks = workspace.blocks.filter((b) => b.zone === "stage");
@@ -91,6 +98,7 @@ export function FractionWorld() {
               key={type.denominator}
               type="button"
               data-testid={`tray-block-${type.denominator}`}
+              disabled={!canPlace}
               className={
                 armed?.denominator === type.denominator
                   ? `${styles.trayBlock} ${styles.trayBlockArmed}`
@@ -101,9 +109,35 @@ export function FractionWorld() {
               {type.label}
             </button>
           ))}
+        </section>
+
+        <section
+          className={styles.actions}
+          data-testid="actions"
+          aria-label="Workspace actions"
+        >
+          <button
+            type="button"
+            data-testid="action-split"
+            disabled={!can("split")}
+            className={styles.actionButton}
+            onClick={() => dispatch({ type: "split" })}
+          >
+            Split
+          </button>
+          <button
+            type="button"
+            data-testid="action-combine"
+            disabled={!can("combine")}
+            className={styles.actionButton}
+            onClick={() => dispatch({ type: "combine" })}
+          >
+            Combine
+          </button>
           <button
             type="button"
             data-testid="reset-workspace"
+            disabled={!can("reset")}
             className={styles.resetButton}
             onClick={() => {
               dispatch({ type: "reset" });
@@ -114,65 +148,133 @@ export function FractionWorld() {
           </button>
         </section>
 
-        <button
-          type="button"
-          className={styles.stage}
-          data-testid="fraction-stage"
-          aria-label="Stage — tap to place an armed block"
-          onClick={placeInStage}
+        {/*
+          The drop targets are plain containers (they hold interactive Bar
+          controls, so nesting a <button> would be invalid HTML). Pointer
+          users can tap the whole region; the dedicated "Place here" button
+          is the keyboard-accessible path and is a sibling of the bar row.
+        */}
+        <DropZone
+          testId="fraction-stage"
+          label="Stage"
+          ariaLabel="Stage — tap to place an armed block"
+          canPlace={canPlace && can("place_in_stage")}
+          onPlace={placeInStage}
+          big
         >
-          <span className={styles.zoneLabel}>Stage</span>
-          <div className={styles.blockRow}>
-            {stageBlocks.map((b) => (
-              <Bar key={b.id} block={b} />
-            ))}
-          </div>
-        </button>
+          {stageBlocks.map((b) => (
+            <Bar key={b.id} block={b} onSelect={selectBlock} />
+          ))}
+        </DropZone>
 
         <section className={styles.comparison} aria-label="Comparison zone">
           <span className={styles.zoneLabel}>Compare</span>
-          <button
-            type="button"
-            className={styles.lane}
-            data-testid="comparison-lane-a"
-            aria-label="Comparison lane A"
-            onClick={() => placeInLane("a")}
+          <DropZone
+            testId="comparison-lane-a"
+            label="Lane A"
+            ariaLabel="Comparison lane A"
+            canPlace={can("place_in_comparison")}
+            onPlace={() => placeInLane("a")}
           >
-            <div className={styles.blockRow}>
-              {laneA.map((b) => (
-                <Bar key={b.id} block={b} />
-              ))}
-            </div>
-          </button>
-          <button
-            type="button"
-            className={styles.lane}
-            data-testid="comparison-lane-b"
-            aria-label="Comparison lane B"
-            onClick={() => placeInLane("b")}
+            {laneA.map((b) => (
+              <Bar key={b.id} block={b} onSelect={selectBlock} />
+            ))}
+          </DropZone>
+          <DropZone
+            testId="comparison-lane-b"
+            label="Lane B"
+            ariaLabel="Comparison lane B"
+            canPlace={can("place_in_comparison")}
+            onPlace={() => placeInLane("b")}
           >
-            <div className={styles.blockRow}>
-              {laneB.map((b) => (
-                <Bar key={b.id} block={b} />
-              ))}
-            </div>
-          </button>
+            {laneB.map((b) => (
+              <Bar key={b.id} block={b} onSelect={selectBlock} />
+            ))}
+          </DropZone>
         </section>
       </div>
     </main>
   );
 }
 
-/** A fraction block rendered as a proportionally-sized bar. */
-function Bar({ block }: { block: FractionBlock }) {
+/**
+ * A placement drop zone — a non-interactive container (so it may hold
+ * interactive Bar controls) with a tap-anywhere pointer affordance and a
+ * dedicated, keyboard-accessible "Place here" button.
+ */
+function DropZone({
+  testId,
+  label,
+  ariaLabel,
+  canPlace,
+  onPlace,
+  big,
+  children,
+}: {
+  testId: string;
+  label: string;
+  ariaLabel: string;
+  canPlace: boolean;
+  onPlace: () => void;
+  big?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      className={big ? `${styles.lane} ${styles.stageZone}` : styles.lane}
+      data-testid={testId}
+      aria-label={ariaLabel}
+      onClick={onPlace}
+    >
+      <div className={styles.zoneHeader}>
+        <span className={styles.zoneLabel}>{label}</span>
+        <button
+          type="button"
+          data-testid={`place-${testId}`}
+          className={styles.placeButton}
+          disabled={!canPlace}
+          onClick={(e) => {
+            e.stopPropagation();
+            onPlace();
+          }}
+        >
+          Place here
+        </button>
+      </div>
+      <div className={styles.blockRow}>{children}</div>
+    </div>
+  );
+}
+
+/** A fraction block rendered as a proportionally-sized, selectable bar. */
+function Bar({
+  block,
+  onSelect,
+}: {
+  block: FractionBlock;
+  onSelect: (id: string) => void;
+}) {
   const value = block.numerator / block.denominator;
   return (
     <span
+      role="button"
+      tabIndex={0}
       data-testid="ws-block"
       className={
         block.selected ? `${styles.bar} ${styles.barSelected}` : styles.bar
       }
       style={{ width: `${Math.min(value, 1) * 100}%` }}
+      onClick={(e) => {
+        e.stopPropagation();
+        onSelect(block.id);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          e.stopPropagation();
+          onSelect(block.id);
+        }
+      }}
     >
       {block.label}
     </span>
