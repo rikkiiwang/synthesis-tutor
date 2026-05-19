@@ -1,0 +1,139 @@
+.rail {
+  width: 28%;
+  height: 100%;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem;
+  background: #1f2733;
+  color: #e8edf2;
+  overflow-y: auto;
+}
+
+.topBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.iconButton {
+  width: 2.25rem;
+  height: 2.25rem;
+  border: none;
+  border-radius: 0.5rem;
+  background: #2c3744;
+  color: #e8edf2;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: #f0a64e;
+  color: #1f2733;
+  font-weight: 700;
+}
+
+.profileName {
+  font-weight: 600;
+}
+
+.label {
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8b97a6;
+}
+
+.navigator {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.75rem;
+  background: #2c3744;
+  border-radius: 0.6rem;
+}
+
+.navTitle {
+  font-weight: 600;
+}
+
+.chapterChip {
+  align-self: flex-start;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: #3a4858;
+  font-size: 0.85rem;
+}
+
+.scriptedTutor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  flex: 1;
+}
+
+.prompt {
+  padding: 0.9rem;
+  background: #2c3744;
+  border-radius: 0.6rem;
+  font-size: 1.05rem;
+  line-height: 1.4;
+}
+
+.choiceButtons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.choice {
+  padding: 0.7rem 0.9rem;
+  border: 1px solid #3a4858;
+  border-radius: 0.6rem;
+  background: #243040;
+  color: #e8edf2;
+  text-align: left;
+  cursor: pointer;
+}
+
+.feedback {
+  font-size: 0.9rem;
+  color: #8b97a6;
+}
+
+.aiHelper {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #2c3744;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.chip {
+  padding: 0.4rem 0.7rem;
+  border: 1px solid #3a4858;
+  border-radius: 999px;
+  background: #243040;
+  color: #c7d0db;
+  font-size: 0.85rem;
+  cursor: pointer;
+}

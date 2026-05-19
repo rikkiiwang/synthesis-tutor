@@ -1,0 +1,31 @@
+.world {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #2f5d50;
+  background-image: radial-gradient(
+    circle at 50% 40%,
+    #3a6e5f 0%,
+    #2f5d50 70%
+  );
+  color: #eaf3ef;
+  overflow: hidden;
+}
+
+.placeholder {
+  text-align: center;
+  padding: 2rem;
+}
+
+.placeholderTitle {
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+.placeholderText {
+  font-size: 1rem;
+  color: #b7ccc3;
+}
