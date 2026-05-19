@@ -35,6 +35,8 @@ export interface LessonContextValue {
   mode: LessonMode;
   setMode: (mode: LessonMode) => void;
   enabledActions: LessonStep["enabledActions"];
+  /** Whether the Fraction World workspace currently meets the step's goal. */
+  workspaceSatisfied: boolean;
   submitAnswer: (answer: StudentAnswer) => void;
   confirmWorkspaceStep: () => void;
   submitCheckWorkspace: () => void;
@@ -105,6 +107,7 @@ export function LessonProvider({ children }: { children: ReactNode }) {
     mode,
     setMode,
     enabledActions: engine.enabledActions,
+    workspaceSatisfied: engine.isWorkspaceSatisfied(),
     submitAnswer: (answer) => {
       const step = engine.currentStep;
       const result = engine.submitAnswer(answer);

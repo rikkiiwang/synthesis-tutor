@@ -29,12 +29,70 @@
   cursor: pointer;
 }
 
-.choice:disabled {
-  cursor: default;
-  opacity: 0.7;
+.choice:hover {
+  border-color: #5b6f86;
+}
+
+.choiceSelected {
+  background: #2f6e5f;
+  border-color: #3a8a76;
+}
+
+.submit {
+  align-self: flex-start;
+  margin-top: 0.25rem;
+  padding: 0.6rem 1.2rem;
+  border: none;
+  border-radius: 0.6rem;
+  background: #f0a64e;
+  color: #1f2733;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.inputRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.input {
+  width: 8rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid #3a4858;
+  border-radius: 0.5rem;
+  background: #243040;
+  color: #e8edf2;
+  font-size: 1rem;
+}
+
+.fractionInput {
+  width: 4.5rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid #3a4858;
+  border-radius: 0.5rem;
+  background: #243040;
+  color: #e8edf2;
+  font-size: 1rem;
+  text-align: center;
+}
+
+.fractionSlash {
+  font-size: 1.4rem;
+  color: #8b97a6;
 }
 
 .feedback {
+  min-height: 1.2rem;
+  font-size: 0.9rem;
+  color: #f0c987;
+}
+
+.workspaceNote {
+  padding: 0.8rem;
+  border: 1px dashed #3a4858;
+  border-radius: 0.6rem;
   font-size: 0.9rem;
   color: #8b97a6;
 }
