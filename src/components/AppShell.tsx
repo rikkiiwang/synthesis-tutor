@@ -1,19 +1,22 @@
 import styles from "./AppShell.module.css";
 import { TutorRail } from "./TutorRail";
 import { FractionWorld } from "./FractionWorld";
+import { LessonProvider } from "./lesson/LessonProvider";
 
 /**
  * AppShell — the full-screen, iPad-landscape two-pane layout.
  *
- * Left: the Tutor Rail (scripted tutor + AI helper). Right: the Fraction
- * World (interactive manipulative). Later key results fill the placeholder
- * regions inside each pane.
+ * The whole shell is wrapped in `LessonProvider` so both the Tutor Rail
+ * (scripted tutor + AI helper) and the Fraction World (manipulative) read
+ * from one shared lesson engine.
  */
 export function AppShell() {
   return (
-    <div className={styles.shell} data-testid="app-shell">
-      <TutorRail />
-      <FractionWorld />
-    </div>
+    <LessonProvider>
+      <div className={styles.shell} data-testid="app-shell">
+        <TutorRail />
+        <FractionWorld />
+      </div>
+    </LessonProvider>
   );
 }

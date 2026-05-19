@@ -1,0 +1,156 @@
+import { describe, it, expect, vi } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
+import { LessonProvider, useLesson } from "@/components/lesson/LessonProvider";
+
+/** A probe component that surfaces lesson context for assertions. */
+function Probe() {
+  const { currentStep, currentChapter, submitAnswer } = useLesson();
+  return (
+    <div>
+      <span data-testid="step">{currentStep.id}</span>
+      <span data-testid="chapter">{currentChapter}</span>
+      <button
+        data-testid="answer"
+        onClick={() => submitAnswer({ kind: "choice", optionId: "mia" })}
+      >
+        answer
+      </button>
+    </div>
+  );
+}
+
+describe("LessonProvider / useLesson", () => {
+  it("exposes the initial lesson step", () => {
+    render(
+      <LessonProvider>
+        <Probe />
+      </LessonProvider>,
+    );
+    expect(screen.getByTestId("step").textContent).toBe("hook_story");
+    expect(screen.getByTestId("chapter").textContent).toBe("hook");
+  });
+
+  it("advances the step when an action callback runs", () => {
+    render(
+      <LessonProvider>
+        <Probe />
+      </LessonProvider>,
+    );
+    fireEvent.click(screen.getByTestId("answer"));
+    expect(screen.getByTestId("step").textContent).toBe("hook_setup");
+  });
+
+  it("records a check-stage answer into the check machine", () => {
+    function CheckProbe() {
+      const { setMode, goToChapter, submitAnswer, checkMachine, currentStep } =
+        useLesson();
+      return (
+        <div>
+          <span data-testid="score">{checkMachine.score}</span>
+          <span data-testid="cstep">{currentStep.id}</span>
+          <button data-testid="admin" onClick={() => setMode("admin")}>
+            admin
+          </button>
+          <button data-testid="goto" onClick={() => goToChapter("check")}>
+            goto
+          </button>
+          <button
+            data-testid="answer"
+            onClick={() => submitAnswer({ kind: "numeric", value: 3 })}
+          >
+            answer
+          </button>
+        </div>
+      );
+    }
+    render(
+      <LessonProvider>
+        <CheckProbe />
+      </LessonProvider>,
+    );
+    fireEvent.click(screen.getByTestId("admin"));
+    fireEvent.click(screen.getByTestId("goto"));
+    expect(screen.getByTestId("cstep").textContent).toBe("check_q1");
+    // check_q1 is numeric_input expecting 3 — a correct answer tallies.
+    fireEvent.click(screen.getByTestId("answer"));
+    expect(screen.getByTestId("score").textContent).toBe("1");
+  });
+
+  it("marks the lesson passed when the check stage clears the 4/5 bar", () => {
+    function FlowProbe() {
+      const l = useLesson();
+      return (
+        <div>
+          <span data-testid="step">{l.currentStep.id}</span>
+          <span data-testid="outcome">{l.outcome}</span>
+          <button data-testid="admin" onClick={() => l.setMode("admin")}>
+            m
+          </button>
+          <button data-testid="goto" onClick={() => l.goToChapter("check")}>
+            g
+          </button>
+          <button
+            data-testid="num"
+            onClick={() => l.submitAnswer({ kind: "numeric", value: 3 })}
+          >
+            n
+          </button>
+          <button
+            data-testid="multi"
+            onClick={() =>
+              l.submitAnswer({
+                kind: "multi_choice",
+                optionIds: ["4_6", "6_9", "8_12"],
+              })
+            }
+          >
+            x
+          </button>
+          <button
+            data-testid="true"
+            onClick={() => l.submitAnswer({ kind: "choice", optionId: "true" })}
+          >
+            t
+          </button>
+          <button data-testid="wsok" onClick={() => l.setWorkspaceSatisfied(true)}>
+            w
+          </button>
+          <button data-testid="wssubmit" onClick={() => l.submitCheckWorkspace()}>
+            s
+          </button>
+          <button
+            data-testid="frac"
+            onClick={() =>
+              l.submitAnswer({ kind: "fraction", numerator: 10, denominator: 12 })
+            }
+          >
+            f
+          </button>
+        </div>
+      );
+    }
+    render(
+      <LessonProvider>
+        <FlowProbe />
+      </LessonProvider>,
+    );
+    fireEvent.click(screen.getByTestId("admin"));
+    fireEvent.click(screen.getByTestId("goto"));
+    expect(screen.getByTestId("step").textContent).toBe("check_q1");
+    fireEvent.click(screen.getByTestId("num")); // check_q1 -> q2
+    fireEvent.click(screen.getByTestId("multi")); // q2 -> q3
+    fireEvent.click(screen.getByTestId("true")); // q3 -> q4
+    fireEvent.click(screen.getByTestId("wsok"));
+    fireEvent.click(screen.getByTestId("wssubmit")); // q4 -> q5
+    fireEvent.click(screen.getByTestId("frac")); // q5 -> resolve
+    expect(screen.getByTestId("step").textContent).toBe("celebration");
+    expect(screen.getByTestId("outcome").textContent).toBe("passed");
+  });
+
+  it("throws when useLesson is used outside a provider", () => {
+    // Silence the expected React error boundary console noise.
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(() => render(<Probe />)).toThrow(/LessonProvider/);
+    spy.mockRestore();
+  });
+});
