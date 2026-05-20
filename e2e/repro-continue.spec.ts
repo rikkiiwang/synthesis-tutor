@@ -18,6 +18,7 @@ test.describe("repro — Continue from explore_free_play", () => {
 
     // Admin-jump straight into Explore (avoids walking hook prompts).
     await page.getByTestId("mode-toggle").click();
+    await page.getByTestId("chapter-menu-toggle").click();
     await page.getByTestId("chapter-exploration").click();
     // Dismiss the StageCard if present.
     const card = page.getByTestId("stage-card");

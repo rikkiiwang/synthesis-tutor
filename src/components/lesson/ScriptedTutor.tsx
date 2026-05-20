@@ -4,7 +4,22 @@ import { useState } from "react";
 import { useLesson } from "./LessonProvider";
 import { NumberPad } from "./NumberPad";
 import { renderPromptText } from "../Fraction";
+import { useTutorAudio } from "@/lib/audio/use-tutor-audio";
 import styles from "./ScriptedTutor.module.css";
+
+/**
+ * Derive a "question N of 5" counter for the numbered formal + check
+ * questions. Returns null on non-numbered steps (intros, transitions,
+ * exploration, hook, celebration), so the pill only shows where it
+ * actually adds information.
+ */
+function questionCounter(
+  stepId: string,
+): { index: number; total: number } | null {
+  const m = /^(formal|check)_q(\d)$/.exec(stepId);
+  if (!m) return null;
+  return { index: Number(m[2]), total: 5 };
+}
 
 /**
  * ScriptedTutor — the scripted lesson area of the Tutor Rail. Renders the
@@ -13,6 +28,12 @@ import styles from "./ScriptedTutor.module.css";
  */
 export function ScriptedTutor() {
   const { currentStep, feedback, nudge } = useLesson();
+  // Auto-play the per-step ElevenLabs mp3 on every step change. The mp3s
+  // are produced offline by `npm run generate-audio`; missing files fail
+  // silent (no error UI, just no voice).
+  const { muted, toggleMuted } = useTutorAudio(currentStep.id);
+
+  const counter = questionCounter(currentStep.id);
 
   return (
     <section
@@ -20,6 +41,30 @@ export function ScriptedTutor() {
       data-testid="scripted-tutor"
       aria-label="Scripted tutor"
     >
+      <div className={styles.promptHeader}>
+        {counter ? (
+          <span
+            className={styles.counterPill}
+            data-testid="question-counter"
+            aria-label={`Question ${counter.index} of ${counter.total}`}
+          >
+            {counter.index} / {counter.total}
+          </span>
+        ) : (
+          <span aria-hidden="true" />
+        )}
+        <button
+          type="button"
+          className={styles.voiceToggle}
+          data-testid="tutor-voice-toggle"
+          aria-pressed={!muted}
+          aria-label={muted ? "Turn on tutor voice" : "Turn off tutor voice"}
+          title={muted ? "Tutor voice off" : "Tutor voice on"}
+          onClick={toggleMuted}
+        >
+          {muted ? "🔇" : "🔊"}
+        </button>
+      </div>
       <div className={styles.prompt} data-testid="tutor-prompt">
         {renderPromptText(currentStep.prompt)}
       </div>

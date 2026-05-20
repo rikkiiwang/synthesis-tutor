@@ -44,6 +44,11 @@ npm run start          # serve the production build
 npm test               # vitest run (unit + RTL component tests)
 npm run test:watch     # vitest watch
 npm run test:e2e       # playwright (auto-boots `npm run dev`)
+
+# Tutor voice — generate per-step ElevenLabs mp3s from lesson-script.ts.
+# Requires ELEVENLABS_API_KEY in .env.local. Idempotent (only changed
+# prompts re-call the API); outputs to public/audio/prompts/.
+npm run generate-audio
 ```
 
 `npm test` and `npm run test:e2e` are both expected to pass green.
@@ -125,6 +130,12 @@ helper and Supabase are not yet wired. See `.env.local.example` for the
 the new naming —, and the optional server-only `SUPABASE_SERVICE_ROLE_KEY`
 — the **Secret** key). They are documented for future work and are not
 consumed by the current code.
+
+**Tutor voice** uses `ELEVENLABS_API_KEY` — set it in `.env.local` and
+run `npm run generate-audio` to produce one mp3 per lesson step under
+`public/audio/prompts/`. The Next.js runtime never reads this key — it
+just plays the pre-generated files. Without the key (or without running
+the script) the rail still works; the prompt just doesn't speak.
 
 ## Implementation notes & known gaps
 

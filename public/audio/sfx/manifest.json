@@ -1,0 +1,16 @@
+{
+  "block_place": {
+    "hash": "22399bfeefd9122f93ba7986dd87b717100b56e2",
+    "text": "Soft wooden block placed on a table. Warm muted thud. Very short, no reverb, kid-friendly tactile feedback.",
+    "voiceId": "sfx::0.5s",
+    "bytes": 8821,
+    "generatedAt": "2026-05-20T17:01:58.746Z"
+  },
+  "lesson_complete": {
+    "hash": "093f3d885afb203250aba2736233d0c015ee2482",
+    "text": "Warm celebratory ta-da chime, bright and brief, child-friendly. Twinkling completion sound.",
+    "voiceId": "sfx::1.5s",
+    "bytes": 24703,
+    "generatedAt": "2026-05-20T17:02:00.279Z"
+  }
+}

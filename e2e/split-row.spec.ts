@@ -11,6 +11,7 @@ test.describe("FractionWorld — split layout", () => {
   }) => {
     await page.goto("/");
     await page.getByTestId("mode-toggle").click();
+    await page.getByTestId("chapter-menu-toggle").click();
     await page.getByTestId("chapter-exploration").click();
     await page.getByTestId("stage-card").click();
 

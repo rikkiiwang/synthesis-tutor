@@ -9,7 +9,8 @@
     "lint": "next lint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "generate-audio": "tsx --tsconfig tsconfig.json scripts/generate-tutor-audio.ts"
   },
   "dependencies": {
     "next": "^15.1.6",
@@ -28,6 +29,7 @@
     "eslint": "^8.57.1",
     "eslint-config-next": "^15.1.6",
     "jsdom": "^25.0.1",
+    "tsx": "^4.22.3",
     "typescript": "^5.7.3",
     "vitest": "^2.1.8"
   }

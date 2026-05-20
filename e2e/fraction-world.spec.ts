@@ -23,6 +23,7 @@ test.describe("fraction world — iPad landscape", () => {
     // Admin-jump to formal_q1: only place_in_comparison is enabled.
     // Now the lanes appear and the Stage drops out of the tree.
     await page.getByTestId("mode-toggle").click();
+    await page.getByTestId("chapter-menu-toggle").click();
     await page.getByTestId("chapter-formal").click();
     const card = page.getByTestId("stage-card");
     if (await card.isVisible().catch(() => false)) await card.click();

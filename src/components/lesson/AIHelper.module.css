@@ -34,17 +34,32 @@
   cursor: not-allowed;
 }
 
-/* Coach affordance — same chip shape but warmer-toned so the role is
-   visually distinguishable from the tutor (instructional) chips. */
-.coachLabel {
+/* Chapter-memory banner — "Earlier this lesson…". Rendered above the
+   exchange log when the tutor has carry-over context from prior chapters.
+   Soft amber tone separates it visually from a live exchange. */
+.memoryBanner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
   margin-top: 0.4rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 0.5rem;
+  background: rgba(240, 166, 78, 0.1);
+  border: 1px dashed rgba(240, 166, 78, 0.4);
+  font-size: 0.78rem;
+  color: #d0d8e2;
+  line-height: 1.35;
+}
+
+.memoryLabel {
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: #e6b8a3;
 }
 
-.coachChip {
-  background: rgba(231, 145, 113, 0.18);
-  border-color: rgba(231, 145, 113, 0.45);
-  color: #f3d6c7;
+.memoryBody {
+  color: #e8edf2;
 }
 
 .messages {

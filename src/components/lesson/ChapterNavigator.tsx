@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LESSON_CHAPTERS, LESSON_TITLE } from "@lesson-script";
 import { useLesson } from "./LessonProvider";
 import { LEARNER_CHAPTER_LABEL } from "./labels";
@@ -10,17 +10,21 @@ import styles from "./ChapterNavigator.module.css";
  * ChapterNavigator — the lesson workflow indicator in the Tutor Rail.
  *
  * Shows (in this order):
- *   - A progress ribbon (one dot per chapter) — quiet learner-facing UI.
+ *   - A progress ribbon (one dot per chapter) — tappable. Each dot is a
+ *     button: tap one to open an inline chapter-name menu that lets the
+ *     student jump to any unlocked chapter.
  *   - The lesson title and current chapter heading.
- *   - The chapter list with student-mode locking (same gating as before).
- *   - A "Presenter" exit button — only when admin mode is active.
+ *   - A discreet "Presenter" gear button.
+ *
+ * The standalone chapter list that previously sat under the title is gone
+ * — the user found the always-visible list noisy, so chapter navigation
+ * now lives behind the ribbon. Same testids stay on the chapter buttons
+ * (which are now inside the popover) so the e2e suite and admin smoke
+ * tests keep working.
  *
  * Admin / presenter mode is reachable two ways:
  *   - `?mode=admin` in the URL (read once on mount), or
  *   - triple-tap on the lesson title (works on iPad without URL bar).
- *
- * The Student↔Admin toggle button is no longer shown to a student; entering
- * admin requires intent.
  */
 export function ChapterNavigator() {
   const {
@@ -31,6 +35,10 @@ export function ChapterNavigator() {
     goToChapter,
     canNavigateTo,
   } = useLesson();
+  // The chapter menu is collapsed by default — tapping any dot opens it,
+  // tapping a chapter (or the dot again) closes it. Auto-collapse on
+  // navigation so the menu doesn't linger.
+  const [menuOpen, setMenuOpen] = useState<boolean>(false);
 
   // Read ?mode=admin on first mount so a presenter can land in admin mode
   // without poking through the UI.
@@ -80,9 +88,10 @@ export function ChapterNavigator() {
         {LESSON_TITLE}
       </button>
 
-      {/* Progress ribbon — one dot per chapter. Past chapters get a filled
-          dot, current is large + warm, future are dim. */}
-      <ol
+      {/* Progress ribbon — one dot per chapter, each a button that toggles
+          the inline chapter menu. Past chapters get a filled dot, current
+          is large + warm, future are dim. */}
+      <ul
         className={styles.ribbon}
         data-testid="progress-ribbon"
         aria-label="Chapter progress"
@@ -92,60 +101,83 @@ export function ChapterNavigator() {
           const isPast =
             completedChapters.includes(chapter.id) || idx < currentIdx;
           return (
-            <li
-              key={chapter.id}
-              className={
-                isCurrent
-                  ? `${styles.dot} ${styles.dotCurrent}`
-                  : isPast
-                    ? `${styles.dot} ${styles.dotPast}`
-                    : styles.dot
-              }
-              aria-label={chapter.title}
-              aria-current={isCurrent ? "step" : undefined}
-              data-testid={`ribbon-dot-${chapter.id}`}
-            />
-          );
-        })}
-      </ol>
-
-      {/* Chapter title sits immediately under the dots — the previous
-          layout placed the lesson title between them, which created two
-          rows of visual distance between the progress ribbon and "where
-          am I right now?". */}
-      <div className={styles.titleBlock}>
-        <span className={styles.chapterTitle}>{currentTitle}</span>
-        <span className={styles.chapterCount}>
-          Chapter {currentIdx + 1} of {LESSON_CHAPTERS.length}
-        </span>
-      </div>
-
-      {/* Chapter list — always present. Buttons gate on canNavigateTo so
-          student mode keeps future chapters disabled. */}
-      <ul className={styles.chapterList}>
-        {LESSON_CHAPTERS.map((chapter) => {
-          const isCurrent = chapter.id === currentChapter;
-          const allowed = canNavigateTo(chapter.id);
-          return (
-            <li key={chapter.id}>
+            <li key={chapter.id} className={styles.dotItem}>
               <button
                 type="button"
-                data-testid={`chapter-${chapter.id}`}
                 className={
                   isCurrent
-                    ? `${styles.chapter} ${styles.chapterCurrent}`
-                    : styles.chapter
+                    ? `${styles.dot} ${styles.dotCurrent}`
+                    : isPast
+                      ? `${styles.dot} ${styles.dotPast}`
+                      : styles.dot
                 }
-                disabled={!allowed}
+                aria-label={`${chapter.title} — tap to open chapter menu`}
                 aria-current={isCurrent ? "step" : undefined}
-                onClick={() => goToChapter(chapter.id)}
-              >
-                {LEARNER_CHAPTER_LABEL[chapter.id] ?? chapter.title}
-              </button>
+                aria-expanded={menuOpen}
+                data-testid={`ribbon-dot-${chapter.id}`}
+                onClick={() => setMenuOpen((open) => !open)}
+              />
             </li>
           );
         })}
       </ul>
+
+      {/* Chapter title sits immediately under the dots. The chapter
+          count + a tiny "chapters ▾" affordance share the row so the
+          student knows the dots are interactive. */}
+      <div className={styles.titleBlock}>
+        <span className={styles.chapterTitle}>{currentTitle}</span>
+        <button
+          type="button"
+          className={styles.chapterCount}
+          data-testid="chapter-menu-toggle"
+          aria-expanded={menuOpen}
+          aria-controls="chapter-menu"
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          Chapter {currentIdx + 1} of {LESSON_CHAPTERS.length}{" "}
+          <span aria-hidden="true">{menuOpen ? "▴" : "▾"}</span>
+        </button>
+      </div>
+
+      {/* Inline chapter menu — only visible when the student opens it.
+          Each button gates on canNavigateTo so student mode keeps future
+          chapters disabled. Auto-collapses on navigation. */}
+      {menuOpen ? (
+        <ul
+          id="chapter-menu"
+          className={styles.chapterList}
+          data-testid="chapter-menu"
+          role="menu"
+        >
+          {LESSON_CHAPTERS.map((chapter) => {
+            const isCurrent = chapter.id === currentChapter;
+            const allowed = canNavigateTo(chapter.id);
+            return (
+              <li key={chapter.id} role="none">
+                <button
+                  type="button"
+                  data-testid={`chapter-${chapter.id}`}
+                  role="menuitem"
+                  className={
+                    isCurrent
+                      ? `${styles.chapter} ${styles.chapterCurrent}`
+                      : styles.chapter
+                  }
+                  disabled={!allowed}
+                  aria-current={isCurrent ? "step" : undefined}
+                  onClick={() => {
+                    goToChapter(chapter.id);
+                    setMenuOpen(false);
+                  }}
+                >
+                  {LEARNER_CHAPTER_LABEL[chapter.id] ?? chapter.title}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
 
       {/* Presenter toggle — always present, but visually quiet in student
           mode (no Admin / Student label shouting at the learner). Triggers

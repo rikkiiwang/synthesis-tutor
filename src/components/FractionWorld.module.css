@@ -77,6 +77,7 @@
 .tray {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-end; /* bottoms align so the proportional widths read like bars */
   gap: 0.5rem;
   padding: 0.6rem;
   background: rgba(0, 0, 0, 0.15);
@@ -89,8 +90,9 @@
    the board". The palette CSS var supplies the base color; the layered
    radial-gradients on top simulate two chocolate chips at fixed spots. */
 .trayBlock {
-  min-width: 3.2rem;
-  padding: 0.5rem 0.9rem;
+  /* Width is set inline (proportional to the fraction value). The
+     padding stays generous so labels don't crowd the cookie edges. */
+  padding: 0.5rem 0.6rem;
   border: 2px solid rgba(31, 39, 51, 0.6);
   border-radius: 0.55rem;
   background-color: var(--block-whole);

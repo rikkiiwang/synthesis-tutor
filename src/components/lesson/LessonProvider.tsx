@@ -21,6 +21,7 @@ import {
   saveProgress,
 } from "@/lib/persistence/local-store";
 import { tagFor, type ConceptTag } from "@/lib/concepts";
+import { playSfx } from "@/lib/audio/sfx";
 
 /** The lesson's overall outcome, derived from the engine + check machine. */
 export type LessonOutcome = "in-progress" | "passed" | "needs-review";
@@ -173,6 +174,17 @@ export function LessonProvider({ children }: { children: ReactNode }) {
       : checkOutcome === "celebration" || state.complete
         ? "passed"
         : "in-progress";
+
+  // Fire the lesson-complete chime once, the first time outcome flips to
+  // "passed" — covers both the celebration-by-script path and the check
+  // machine's celebration directive.
+  const playedCompleteRef = useRef<boolean>(false);
+  useEffect(() => {
+    if (outcome === "passed" && !playedCompleteRef.current) {
+      playedCompleteRef.current = true;
+      playSfx("lesson_complete");
+    }
+  }, [outcome]);
 
   const value: LessonContextValue = {
     currentStep: engine.currentStep,

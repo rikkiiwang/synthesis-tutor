@@ -21,6 +21,12 @@ function Nav() {
       >
         exploration
       </button>
+      <button
+        data-testid="to-formal"
+        onClick={() => goToChapter("formal")}
+      >
+        formal
+      </button>
     </>
   );
 }
@@ -100,6 +106,51 @@ describe("AIHelper", () => {
     await waitFor(() =>
       expect(screen.getByTestId("hint-level").textContent).toContain("3/3"),
     );
+  });
+
+  it("does NOT render the Talk-to-Coach affordance", () => {
+    render(
+      <LessonProvider>
+        <Nav />
+        <AIHelper />
+      </LessonProvider>,
+    );
+    // The Coach role was removed — Tutor now handles motivation inline.
+    expect(screen.queryByTestId("ai-section-coach")).toBeNull();
+    expect(screen.queryByTestId("ai-chip-coach-feel")).toBeNull();
+    expect(screen.queryByTestId("ai-chip-coach-proud")).toBeNull();
+    expect(screen.queryByTestId("ai-chip-coach-hard")).toBeNull();
+  });
+
+  it("rolls exchanges into a chapter-memory banner on chapter change", async () => {
+    render(
+      <LessonProvider>
+        <Nav />
+        <AIHelper />
+      </LessonProvider>,
+    );
+    fireEvent.click(screen.getByTestId("admin"));
+    fireEvent.click(screen.getByTestId("to-exploration"));
+    // Tap a chip in Exploration so the chapter has at least one exchange.
+    fireEvent.click(screen.getByTestId("ai-chip-give-hint"));
+    await waitFor(() =>
+      expect(screen.getByTestId("ai-messages").textContent ?? "").toContain(
+        "Give me a hint",
+      ),
+    );
+    // Jump to a new chapter — the visible log clears and a memory
+    // banner appears summarising what we worked on in Explore.
+    fireEvent.click(screen.getByTestId("to-formal"));
+    await waitFor(() => {
+      const banner = screen.queryByTestId("ai-chapter-memory");
+      expect(banner).not.toBeNull();
+      expect(banner!.textContent ?? "").toContain("Earlier this lesson");
+      expect(banner!.textContent ?? "").toContain("Give me a hint");
+    });
+    // Visible exchange log resets for the new chapter.
+    expect(
+      screen.getByTestId("ai-messages").querySelectorAll("li").length,
+    ).toBe(0);
   });
 
   it("sends a free-text question and appends the reply", async () => {

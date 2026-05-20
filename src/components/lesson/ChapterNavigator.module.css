@@ -30,15 +30,37 @@
   z-index: 0;
 }
 
+/* The list itself loses its bullet styling; the buttons inside carry the
+   dot look. A `dotItem` wrapper keeps the spaced layout. */
+.dotItem {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Dots are now buttons — the appearance reset keeps them visually
+   identical to before, but they fire the chapter-menu toggle on tap. */
 .dot {
+  appearance: none;
   position: relative;
   z-index: 1;
   width: 0.7rem;
   height: 0.7rem;
+  padding: 0;
   border-radius: 50%;
   background: #3a4858;
   border: 2px solid #2c3744;
+  cursor: pointer;
   transition: transform 200ms ease, background 200ms ease;
+}
+
+.dot:hover {
+  transform: scale(1.18);
+}
+
+.dot:focus-visible {
+  outline: 2px solid rgba(240, 166, 78, 0.6);
+  outline-offset: 2px;
 }
 
 .dotPast {
@@ -82,9 +104,31 @@
   line-height: 1.15;
 }
 
+/* Chapter count is now a button that toggles the inline chapter menu —
+   reset the appearance so it still reads as quiet metadata, then add a
+   soft hover affordance so the affordance is discoverable. */
 .chapterCount {
+  align-self: flex-start;
+  appearance: none;
+  background: none;
+  border: none;
+  padding: 0.1rem 0.35rem;
+  margin-left: -0.35rem;
+  border-radius: 0.35rem;
   font-size: 0.75rem;
   color: #8b97a6;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.chapterCount:hover {
+  background: rgba(244, 236, 214, 0.06);
+  color: #c7d0db;
+}
+
+.chapterCount:focus-visible {
+  outline: 2px solid rgba(240, 166, 78, 0.5);
+  outline-offset: 1px;
 }
 
 /* -- Presenter affordance -- */
@@ -109,13 +153,30 @@
   color: #f0a64e;
 }
 
+/* Inline chapter menu — only mounts when open. The dashed border + soft
+   surface read as a popover that belongs to the dots above. */
 .chapterList {
   list-style: none;
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
-  margin: 0;
-  padding: 0;
+  margin: 0.25rem 0 0;
+  padding: 0.5rem;
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px dashed #3a4858;
+  border-radius: 0.55rem;
+  animation: chapterMenuIn 160ms ease-out 1;
+}
+
+@keyframes chapterMenuIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .chapter {

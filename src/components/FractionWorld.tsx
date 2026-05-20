@@ -11,6 +11,7 @@ import { workspaceReducer } from "@/lib/fraction-world/reducer";
 import { isWorkspaceSatisfied } from "@/lib/fraction-world/validator";
 import { useLesson } from "./lesson/LessonProvider";
 import { Fraction } from "./Fraction";
+import { playSfx } from "@/lib/audio/sfx";
 import styles from "./FractionWorld.module.css";
 
 /**
@@ -33,6 +34,20 @@ function blockColor(denominator: number): string {
   let d = denominator;
   while (d > 10 && !BLOCK_PALETTE[d]) d = d / 2;
   return BLOCK_PALETTE[d] ?? "var(--block-whole)";
+}
+
+/**
+ * Width of a tray tile, proportional to its fraction value. 1 whole is the
+ * widest tile; 1/10 the narrowest. Below `MIN_TAP_REM` we floor to keep the
+ * tile tappable on iPad — that flattens 1/8 and 1/10 to roughly the same
+ * width, but the ordering (1 > 1/2 > 1/4 > others) stays visible, which is
+ * what we want kids to perceive at a glance.
+ */
+const TRAY_BASE_REM = 9; // 1 whole = 9rem ≈ 144px
+const MIN_TAP_REM = 2.4; // ≈ 38px — floor for the smallest fractions
+function trayBlockWidth(type: TrayBlockType): string {
+  const w = (type.numerator / type.denominator) * TRAY_BASE_REM;
+  return `${Math.max(MIN_TAP_REM, w).toFixed(2)}rem`;
 }
 
 /**
@@ -325,6 +340,7 @@ export function FractionWorld() {
           x,
           row,
         });
+        playSfx("block_place");
         setArmed(null);
       } else if (zone === "lane-a" && can("place_in_comparison")) {
         dispatch({
@@ -332,6 +348,7 @@ export function FractionWorld() {
           blockType: kind.blockType,
           lane: "a",
         });
+        playSfx("block_place");
         setArmed(null);
       } else if (zone === "lane-b" && can("place_in_comparison")) {
         dispatch({
@@ -339,6 +356,7 @@ export function FractionWorld() {
           blockType: kind.blockType,
           lane: "b",
         });
+        playSfx("block_place");
         setArmed(null);
       }
       // Else: dropped outside any zone — drag discarded.
@@ -416,11 +434,13 @@ export function FractionWorld() {
       x: slot.x,
       row: slot.row,
     });
+    playSfx("block_place");
     setArmed(null);
   };
   const placeInLane = (lane: "a" | "b") => {
     if (!armed || !can("place_in_comparison")) return;
     dispatch({ type: "place_in_comparison", blockType: armed, lane });
+    playSfx("block_place");
     setArmed(null);
   };
   const selectBlock = (id: string) => {
@@ -593,7 +613,10 @@ export function FractionWorld() {
                   ? `${styles.trayBlock} ${styles.trayBlockArmed}`
                   : styles.trayBlock
               }
-              style={{ background: blockColor(type.denominator) }}
+              style={{
+                background: blockColor(type.denominator),
+                width: trayBlockWidth(type),
+              }}
               onClick={() => setArmed(type)}
               onPointerDown={(e) => onTrayPointerDown(e, type)}
             >

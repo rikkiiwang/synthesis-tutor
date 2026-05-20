@@ -275,7 +275,7 @@ export const LESSON_STEPS: LessonStep[] = [
     id: "formal_q1",
     stage: "formal",
     prompt:
-      "Question 1 of 5. Place a 1/2 block in the comparison zone, then place two 1/4 blocks below it. Do they match?",
+      "Place a 1/2 block in the comparison zone, then place two 1/4 blocks below it. Do they match?",
     interaction: {
       kind: "workspace_then_confirm",
       options: [
@@ -306,7 +306,7 @@ export const LESSON_STEPS: LessonStep[] = [
     id: "formal_q2",
     stage: "formal",
     prompt:
-      "Question 2 of 5. Use sixths to build 1/2. How many 1/6 blocks do you need?",
+      "Use sixths to build 1/2. How many 1/6 blocks do you need?",
     interaction: { kind: "workspace_only" },
     enabledActions: ["select", "place_in_stage", "combine", "reset"],
     workspaceLocked: false,
@@ -326,7 +326,7 @@ export const LESSON_STEPS: LessonStep[] = [
     id: "formal_q3",
     stage: "formal",
     prompt:
-      "Question 3 of 5. Look at these equivalent fractions: 1/2 = 2/4 = 3/6. What pattern do you see in the numbers? (Tip: feel free to build them with your blocks first!)",
+      "Look at these equivalent fractions: 1/2 = 2/4 = 3/6. What pattern do you see in the numbers? (Tip: feel free to build them with your blocks first!)",
     interaction: {
       kind: "choice",
       options: [
@@ -361,7 +361,7 @@ export const LESSON_STEPS: LessonStep[] = [
     id: "formal_q4",
     stage: "formal",
     prompt:
-      "Question 4 of 5. 1/2 equals what fraction with 10 on the bottom? Type your answer. (If you want, try building 1/2 with tenths first to check.)",
+      "1/2 equals what fraction with 10 on the bottom? Type your answer. (If you want, try building 1/2 with tenths first to check.)",
     interaction: {
       kind: "numeric_input",
       expectedValue: 5,
@@ -440,7 +440,7 @@ export const LESSON_STEPS: LessonStep[] = [
   {
     id: "check_q1",
     stage: "check",
-    prompt: "Check 1 of 5. Fill the blank: 1/3 = ? / 9",
+    prompt: "Fill the blank: 1/3 = ? / 9",
     interaction: {
       kind: "numeric_input",
       expectedValue: 3,
@@ -457,7 +457,7 @@ export const LESSON_STEPS: LessonStep[] = [
     id: "check_q2",
     stage: "check",
     prompt:
-      "Check 2 of 5. Which of these are equal to 2/3? Tap all that apply, then submit.",
+      "Which of these are equal to 2/3? Tap all that apply, then submit.",
     interaction: {
       kind: "multi_choice",
       options: [
@@ -477,7 +477,7 @@ export const LESSON_STEPS: LessonStep[] = [
   {
     id: "check_q3",
     stage: "check",
-    prompt: "Check 3 of 5. True or false: 3/4 = 9/12",
+    prompt: "True or false: 3/4 = 9/12",
     interaction: {
       kind: "choice",
       options: [
@@ -496,7 +496,7 @@ export const LESSON_STEPS: LessonStep[] = [
     id: "check_q4",
     stage: "check",
     prompt:
-      "Check 4 of 5. Build 4/8 with your blocks, then prove it equals 1/2 by placing a 1/2 block next to it.",
+      "Build 4/8 with your blocks, then prove it equals 1/2 by placing a 1/2 block next to it.",
     interaction: { kind: "workspace_only" },
     enabledActions: ["select", "place_in_stage", "place_in_comparison", "reset"],
     workspaceLocked: false,

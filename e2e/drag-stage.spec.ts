@@ -18,6 +18,7 @@ test.describe("FractionWorld — drag placement on the Stage", () => {
     // Admin-jump straight into the Explore chapter (first step is
     // explore_free_play, which has place_in_stage enabled).
     await page.getByTestId("mode-toggle").click();
+    await page.getByTestId("chapter-menu-toggle").click();
     await page.getByTestId("chapter-exploration").click();
     // Each chapter cross pops a tap-to-continue StageCard.
     await page.getByTestId("stage-card").click();
@@ -104,6 +105,7 @@ test.describe("FractionWorld — drag placement on the Stage", () => {
   }) => {
     await page.goto("/");
     await page.getByTestId("mode-toggle").click();
+    await page.getByTestId("chapter-menu-toggle").click();
     await page.getByTestId("chapter-exploration").click();
     // Each chapter cross pops a tap-to-continue StageCard.
     await page.getByTestId("stage-card").click();
@@ -165,6 +167,7 @@ test.describe("FractionWorld — drag placement on the Stage", () => {
   test("filling row 0 forces the next bar onto row 1", async ({ page }) => {
     await page.goto("/");
     await page.getByTestId("mode-toggle").click();
+    await page.getByTestId("chapter-menu-toggle").click();
     await page.getByTestId("chapter-exploration").click();
     // Each chapter cross pops a tap-to-continue StageCard.
     await page.getByTestId("stage-card").click();
@@ -233,6 +236,7 @@ test.describe("FractionWorld — drag placement on the Stage", () => {
   }) => {
     await page.goto("/");
     await page.getByTestId("mode-toggle").click();
+    await page.getByTestId("chapter-menu-toggle").click();
     await page.getByTestId("chapter-exploration").click();
     // Each chapter cross pops a tap-to-continue StageCard.
     await page.getByTestId("stage-card").click();

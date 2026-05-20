@@ -1,0 +1,121 @@
+{
+  "hook_story": {
+    "hash": "ba26f617469ef1f56cfb5d7d6a3297d8782b244a",
+    "text": "Mia and Leo each got a chocolate bar. Mia broke hers into 2 pieces and ate 1. Leo broke his into 4 pieces and ate 2. Who ate more?",
+    "voiceId": "21m00Tcm4TlvDq8ikWAM",
+    "bytes": 185199,
+    "generatedAt": "2026-05-20T17:01:51.112Z"
+  },
+  "hook_setup": {
+    "hash": "5719e25bd878588b5f05d081d770a4ab43ec432f",
+    "text": "Great question! Today you'll use fraction blocks to figure this out. The answer might surprise you.",
+    "voiceId": "21m00Tcm4TlvDq8ikWAM",
+    "bytes": 112475,
+    "generatedAt": "2026-05-20T17:01:51.459Z"
+  },
+  "explore_free_play": {
+    "hash": "21659df8f852e935c7300919378d5fefec181cb3",
+    "text": "Here are your fraction blocks. Try to build a whole bar in 3 different ways. Take your time - there's no wrong answer here.",
+    "voiceId": "21m00Tcm4TlvDq8ikWAM",
+    "bytes": 134626,
+    "generatedAt": "2026-05-20T17:01:51.944Z"
+  },
+  "explore_notice_halves": {
+    "hash": "3e60df6ff7b54be7b487537e6a191d3eb0074181",
+    "text": "Nice exploring! Now show me: how many different ways can you cover exactly one half of the whole bar?",
+    "voiceId": "21m00Tcm4TlvDq8ikWAM",
+    "bytes": 127521,
+    "generatedAt": "2026-05-20T17:01:52.269Z"
+  },
+  "explore_noticing_question": {
+    "hash": "2b47352a31bf4e24f187750931a3fb80401e3786",
+    "text": "I noticed you used different blocks but they all covered the same amount. What do you notice about that?",
+    "voiceId": "21m00Tcm4TlvDq8ikWAM",
+    "bytes": 100772,
+    "generatedAt": "2026-05-20T17:01:52.561Z"
+  },
+  "formal_q1": {
+    "hash": "9d37f9e2ec6185e134b4e34627b45bbd989006b3",
+    "text": "Place a one half block in the comparison zone, then place two one fourth blocks below it. Do they match?",
+    "voiceId": "21m00Tcm4TlvDq8ikWAM",
+    "bytes": 114146,
+    "generatedAt": "2026-05-20T17:01:52.870Z"
+  },
+  "formal_q2": {
+    "hash": "effb1402e51f54e95d89b65439f758fcb638447d",
+    "text": "Use sixths to build one half. How many one sixth blocks do you need?",
+    "voiceId": "21m00Tcm4TlvDq8ikWAM",
+    "bytes": 84889,
+    "generatedAt": "2026-05-20T17:01:53.220Z"
+  },
+  "formal_q3": {
+    "hash": "53ffce4266ceee5a87ca0aad5f49d60a825bb1e2",
+    "text": "Look at these equivalent fractions: one half = two fourths = three sixths. What pattern do you see in the numbers? (Tip: feel free to build them with your blocks first!)",
+    "voiceId": "21m00Tcm4TlvDq8ikWAM",
+    "bytes": 191469,
+    "generatedAt": "2026-05-20T17:01:53.675Z"
+  },
+  "formal_q4": {
+    "hash": "b7cc2951523dbc456375009a5fa940480efd8132",
+    "text": "one half equals what fraction with 10 on the bottom? Type your answer. (If you want, try building one half with tenths first to check.)",
+    "voiceId": "21m00Tcm4TlvDq8ikWAM",
+    "bytes": 140896,
+    "generatedAt": "2026-05-20T17:01:54.027Z"
+  },
+  "formal_q5": {
+    "hash": "b5c9076c2badc8e4daf089e0c7eb49bb44dcb3fd",
+    "text": "Last formal question! Why does multiplying top and bottom by the same number keep the fraction equal? (Play with the blocks if it helps you think.)",
+    "voiceId": "21m00Tcm4TlvDq8ikWAM",
+    "bytes": 148001,
+    "generatedAt": "2026-05-20T17:01:54.502Z"
+  },
+  "break_movement": {
+    "hash": "5cb439efe83df687403e8af8f7259dff294020db",
+    "text": "Awesome work! Time for a quick stretch. Stand up, wiggle your fingers, and take 3 deep breaths. Tap Continue when you're ready for the final challenge.",
+    "voiceId": "21m00Tcm4TlvDq8ikWAM",
+    "bytes": 179348,
+    "generatedAt": "2026-05-20T17:01:54.908Z"
+  },
+  "check_q1": {
+    "hash": "a94f706414d4fd759228515a3b24b8477d56f37c",
+    "text": "Fill the blank: one third = ? / 9",
+    "voiceId": "21m00Tcm4TlvDq8ikWAM",
+    "bytes": 50199,
+    "generatedAt": "2026-05-20T17:01:55.143Z"
+  },
+  "check_q2": {
+    "hash": "1bd99cbb77981b9aff06e5127d81092354ab7277",
+    "text": "Which of these are equal to two thirds? Tap all that apply, then submit.",
+    "voiceId": "21m00Tcm4TlvDq8ikWAM",
+    "bytes": 94084,
+    "generatedAt": "2026-05-20T17:01:55.487Z"
+  },
+  "check_q3": {
+    "hash": "4f7921399e133038cd7af12b1958a0b1c73cb48b",
+    "text": "True or false: three fourths = nine twelfths",
+    "voiceId": "21m00Tcm4TlvDq8ikWAM",
+    "bytes": 62737,
+    "generatedAt": "2026-05-20T17:01:55.726Z"
+  },
+  "check_q4": {
+    "hash": "ba2ba4131fa11bef4f7809771718611ce1bd9231",
+    "text": "Build four eighths with your blocks, then prove it equals one half by placing a one half block next to it.",
+    "voiceId": "21m00Tcm4TlvDq8ikWAM",
+    "bytes": 109549,
+    "generatedAt": "2026-05-20T17:01:56.040Z"
+  },
+  "check_q5": {
+    "hash": "9370621a8aad2206b8027c6967121e0f4c92ca5d",
+    "text": "Last one! Stretch challenge: type one fraction that equals five sixths. (Hint: pick any number and multiply both top and bottom by it.)",
+    "voiceId": "21m00Tcm4TlvDq8ikWAM",
+    "bytes": 176422,
+    "generatedAt": "2026-05-20T17:01:56.445Z"
+  },
+  "celebration": {
+    "hash": "b490f229c512e8b12c2d8bd3154aed2702f5c04d",
+    "text": "You did it! You discovered that fractions can have different names but the same value. That's called equivalence. And remember Mia and Leo? They ate the same amount of chocolate - because one half = two fourths!",
+    "voiceId": "21m00Tcm4TlvDq8ikWAM",
+    "bytes": 231593,
+    "generatedAt": "2026-05-20T17:01:56.958Z"
+  }
+}

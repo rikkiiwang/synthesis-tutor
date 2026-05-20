@@ -15,6 +15,7 @@ test.describe("check_q4 — iPad landscape end-to-end", () => {
     // Switch the rail to admin mode and jump to the check chapter. Each
     // chapter cross pops a tap-to-continue StageCard; dismiss it.
     await page.getByTestId("mode-toggle").click();
+    await page.getByTestId("chapter-menu-toggle").click();
     await page.getByTestId("chapter-check").click();
     await page.getByTestId("stage-card").click();
 
