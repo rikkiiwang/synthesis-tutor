@@ -10,6 +10,7 @@ test.describe("repro — Continue from explore_free_play", () => {
     page,
   }) => {
     await page.goto("/");
+    await page.getByTestId("stage-card").click();
     // Snap of the very first state.
     await page.screenshot({
       path: "test-results/repro-1-initial.png",

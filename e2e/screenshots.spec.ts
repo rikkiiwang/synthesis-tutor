@@ -11,6 +11,7 @@ import { test, expect } from "@playwright/test";
 test.describe("screenshots — chalkboard look", () => {
   test("hook + new chapter ribbon", async ({ page }) => {
     await page.goto("/");
+    await page.getByTestId("stage-card").click();
     await expect(page.getByTestId("scripted-tutor")).toBeVisible();
     await page.screenshot({
       path: "test-results/look-hook.png",
@@ -22,6 +23,7 @@ test.describe("screenshots — chalkboard look", () => {
     page,
   }) => {
     await page.goto("/");
+    await page.getByTestId("stage-card").click();
     await page.getByTestId("mode-toggle").click();
     await page.getByTestId("chapter-menu-toggle").click();
     await page.getByTestId("chapter-exploration").click();
@@ -60,6 +62,7 @@ test.describe("screenshots — chalkboard look", () => {
     page,
   }) => {
     await page.goto("/");
+    await page.getByTestId("stage-card").click();
     await page.getByTestId("mode-toggle").click();
     await page.getByTestId("chapter-menu-toggle").click();
     await page.getByTestId("chapter-check").click();
@@ -78,6 +81,7 @@ test.describe("screenshots — chalkboard look", () => {
     page,
   }) => {
     await page.goto("/");
+    await page.getByTestId("stage-card").click();
     // hook_story has no workspace actions enabled, so the world is locked.
     await page.screenshot({
       path: "test-results/look-locked.png",

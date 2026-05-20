@@ -264,18 +264,23 @@ export class LessonEngine {
     const advancing = !result.graded || result.correct;
 
     if (advancing) {
+      // transitionTo() clears feedback; we intentionally do NOT carry the
+      // option's `feedback` string onto the next step. The previous step's
+      // "Exactly!" / "Nice work!" affirmation bleeding into a new prompt
+      // reads as confusing context for the new question.
       this.transitionTo(step.onCorrect);
-      this.state.feedback = result.optionFeedback ?? null;
       return;
     }
 
     // Graded and incorrect — resolve onIncorrect.
     const onIncorrect = step.onIncorrect;
     if (onIncorrect && classifyTransition(onIncorrect) === "step") {
+      // Branched to a remediation step. Same rule — don't bleed the
+      // wrong-answer message onto a different step.
       this.transitionTo(onIncorrect);
-      this.state.feedback = result.optionFeedback ?? null;
     } else {
-      // Stay on the current step; surface feedback text.
+      // Stay on the current step; surface feedback text so the student
+      // sees why the answer didn't pass.
       this.state.feedback = result.optionFeedback ?? onIncorrect ?? null;
     }
   }
@@ -288,6 +293,10 @@ export class LessonEngine {
     this.state.currentStepId = stepId;
     this.state.history.push(stepId);
     this.workspaceSatisfied = false;
+    // Feedback always belongs to the step it was authored for — clear
+    // it on every move so a prior step's affirmation / correction doesn't
+    // ghost-render on the next prompt.
+    this.state.feedback = null;
 
     // Advancing forward into a later chapter completes the prior chapter.
     if (

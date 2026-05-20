@@ -41,14 +41,17 @@ describe("ScriptedTutor — choice rendering", () => {
     expect(screen.getByRole("button", { name: "Leo ate more" })).toBeInTheDocument();
   });
 
-  it("advances the step and shows feedback when a choice is clicked", () => {
+  it("advances the step and clears the previous step's feedback on the new prompt", () => {
     renderTutor();
     fireEvent.click(screen.getByRole("button", { name: "Mia ate more" }));
     // hook_story (advanceRegardless) -> hook_setup
     expect(screen.getByTestId("tutor-prompt").textContent).toContain(
       "fraction blocks",
     );
-    expect(screen.getByTestId("feedback-message").textContent).toBeTruthy();
+    // After a transition, the previous step's option feedback must NOT
+    // bleed onto the new step — the new prompt should render with an
+    // empty feedback slot.
+    expect(screen.getByTestId("feedback-message").textContent).toBe("");
   });
 });
 

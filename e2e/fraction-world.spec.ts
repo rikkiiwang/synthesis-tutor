@@ -10,6 +10,7 @@ test.describe("fraction world — iPad landscape", () => {
     page,
   }) => {
     await page.goto("/");
+    await page.getByTestId("stage-card").click();
 
     // Always-on chrome: world, tray, actions row.
     await expect(page.getByTestId("fraction-world")).toBeVisible();

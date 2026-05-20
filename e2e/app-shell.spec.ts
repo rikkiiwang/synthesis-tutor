@@ -12,6 +12,7 @@ test.describe("app shell — iPad landscape layout", () => {
     page,
   }) => {
     await page.goto("/");
+    await page.getByTestId("stage-card").click();
 
     const viewport = page.viewportSize();
     expect(viewport).not.toBeNull();

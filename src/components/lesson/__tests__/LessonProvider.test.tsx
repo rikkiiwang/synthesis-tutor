@@ -175,14 +175,39 @@ describe("LessonProvider / useLesson", () => {
         <TransitionProbe />
       </LessonProvider>,
     );
-    // Initial mount in `hook` — no pending transition.
+    // Initial mount at `hook_story` (the very first step). The hook
+    // chapter's StageCard should fire so the student sees "A Story —
+    // Tap to continue" on a real start (after onboarding or start over).
+    expect(screen.getByTestId("pending").textContent).toBe("hook");
+    fireEvent.click(screen.getByTestId("dismiss"));
     expect(screen.getByTestId("pending").textContent).toBe("none");
+    // Crossing into a new chapter pops the next card.
     fireEvent.click(screen.getByTestId("admin"));
     fireEvent.click(screen.getByTestId("go"));
-    // Synchronous derivation — pending flag flips on the same render the
-    // chapter changes.
     expect(screen.getByTestId("pending").textContent).toBe("exploration");
     fireEvent.click(screen.getByTestId("dismiss"));
+    expect(screen.getByTestId("pending").textContent).toBe("none");
+  });
+
+  it("does NOT pop a StageCard on mid-lesson resume", () => {
+    // Pre-seed localStorage so LessonProvider hydrates mid-lesson.
+    window.localStorage.setItem(
+      "synthesis-tutor:progress:v1",
+      JSON.stringify({ currentStepId: "explore_free_play", mode: "student", xp: 0 }),
+    );
+    function ResumeProbe() {
+      const { chapterTransitionPending } = useLesson();
+      return (
+        <span data-testid="pending">{chapterTransitionPending ?? "none"}</span>
+      );
+    }
+    render(
+      <LessonProvider>
+        <ResumeProbe />
+      </LessonProvider>,
+    );
+    // Engine resumed in `exploration`; the user wasn't asking for a
+    // chapter card, so pending stays clear.
     expect(screen.getByTestId("pending").textContent).toBe("none");
   });
 

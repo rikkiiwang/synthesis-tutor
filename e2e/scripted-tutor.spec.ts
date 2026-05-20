@@ -10,6 +10,7 @@ test.describe("scripted tutor — iPad landscape", () => {
     page,
   }) => {
     await page.goto("/");
+    await page.getByTestId("stage-card").click();
 
     const prompt = page.getByTestId("tutor-prompt");
     await expect(prompt).toBeVisible();

@@ -111,14 +111,27 @@ export function LessonProvider({ children }: { children: ReactNode }) {
    */
   const [conceptsMastered, setConceptsMastered] = useState<ConceptTag[]>([]);
   /**
-   * The last chapter whose StageCard the student dismissed. Initialised
-   * to whatever chapter the engine starts in, so the initial-mount
-   * chapter never shows a transition. When `engine.currentChapter`
-   * drifts away from this value, `chapterTransitionPending` becomes
-   * truthy synchronously and consumers know to defer.
+   * The last chapter whose StageCard the student dismissed. Used to
+   * derive `chapterTransitionPending` synchronously — whenever
+   * `engine.currentChapter` drifts away from this value, the StageCard
+   * shows.
+   *
+   * Initial value depends on how the lesson starts:
+   *   - At the very first step (`hook_story`) — meaning the user just
+   *     finished onboarding, or hit Start Over — we initialise to
+   *     `null` so the hook chapter's StageCard fires too. The student
+   *     should see "A Story — Tap to continue" the first time the
+   *     rail mounts.
+   *   - Mid-lesson resume (engine hydrated from saved progress past
+   *     the first step) — we initialise to the current chapter so
+   *     reloading the tab doesn't pop a "Welcome to Explore" card the
+   *     student didn't ask for.
    */
   const [transitionDismissedChapter, setTransitionDismissedChapter] =
-    useState<LessonStage>(() => engineRef.current!.currentChapter);
+    useState<LessonStage | null>(() => {
+      const eng = engineRef.current!;
+      return eng.currentStep.id === "hook_story" ? null : eng.currentChapter;
+    });
 
   // Persist lesson progress on every nav / mode / xp change.
   const navCountForPersist = engine.getState().history.length;

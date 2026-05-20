@@ -11,6 +11,7 @@ test.describe("check_q4 — iPad landscape end-to-end", () => {
     page,
   }) => {
     await page.goto("/");
+    await page.getByTestId("stage-card").click();
 
     // Switch the rail to admin mode and jump to the check chapter. Each
     // chapter cross pops a tap-to-continue StageCard; dismiss it.
