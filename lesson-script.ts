@@ -103,7 +103,7 @@ export type CheckConfig = {
 // Lesson Script
 // ============================================================================
 
-export const LESSON_TITLE = "Different Names, Same Amount";
+export const LESSON_TITLE = "Fraction: Different Names, Same Amount";
 export const LESSON_SUBTITLE = "Discovering Equivalent Fractions";
 
 export const LESSON_CHAPTERS: LessonChapter[] = [

@@ -32,7 +32,7 @@ export function Onboarding({ onComplete }: { onComplete: () => void }) {
       aria-label="Set up your learner profile"
     >
       <form className={styles.card} onSubmit={submit}>
-        <h1 className={styles.title}>Welcome to the Fraction Tutor!</h1>
+        <h1 className={styles.title}>Welcome to Math Tutor</h1>
         <p className={styles.subtitle}>
           Pick an avatar and tell us what to call you.
         </p>
