@@ -120,9 +120,11 @@ flow and screenshots the arranged proof at `test-results/`.
 
 There are no required env vars to run the lesson end to end — the AI
 helper and Supabase are not yet wired. See `.env.local.example` for the
-**planned** variables (`ANTHROPIC_API_KEY`,
-`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`); they are
-documented for future work, not consumed by the current code.
+**planned** Supabase variables (`NEXT_PUBLIC_SUPABASE_URL`,
+`NEXT_PUBLIC_SUPABASE_ANON_KEY` — the Supabase **Publishable** key in
+the new naming —, and the optional server-only `SUPABASE_SERVICE_ROLE_KEY`
+— the **Secret** key). They are documented for future work and are not
+consumed by the current code.
 
 ## Implementation notes & known gaps
 
