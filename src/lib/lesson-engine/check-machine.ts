@@ -1,40 +1,34 @@
 /**
- * Check-stage state machine — scoring and remediation routing for the
- * final check chapter. Pure decision module: it tallies check answers and,
- * at each stage boundary, decides what happens next. The coordinator
- * (LessonProvider) sequences the engine through the actual questions.
+ * Check-stage state machine — scoring + retake routing for the final
+ * check chapter. Pure decision module; LessonProvider drives the engine
+ * through the actual questions.
  *
- * Routing (resolves a `lesson-script.ts` gap — a logged engine decision):
- *   1. score >= requiredCorrect (4)  -> celebration (lesson passed).
- *   2. initial pass failed           -> remediation round (per failed q).
- *   3. remediation still failed      -> one formal-chapter loop.
- *   4. formal loop still failed      -> terminal `checkFailed`, NOT passed.
+ * Flow:
+ *   1. Tally the five answers via `recordResult`.
+ *   2. At the stage boundary (after answering the last check question)
+ *      the coordinator calls `resolveStage`:
+ *      - score >= requiredCorrect (4)  → `finish` with `celebration`.
+ *      - score below the bar           → `retake-check`. The score is
+ *        cleared so the student starts a fresh run from check_q1.
  *
- * Step 4 respects the script's 4/5 completion bar: the lesson is not marked
- * passed below it. But the student is not trapped in an infinite loop either.
+ * There is no terminal "checkFailed" outcome — the student can retake
+ * the check as many times as they need to. The expectation is that the
+ * RetakeCheckCard overlay explains what's happening between attempts.
  */
 import { CHECK_CONFIG, type CheckConfig } from "@lesson-script";
-import { getChapterSteps, getChapter } from "./script-index";
+import { getChapterSteps } from "./script-index";
 
-export type CheckPhase = "initial" | "remediation" | "formal-loop" | "resolved";
-export type CheckOutcome = "celebration" | "checkFailed";
+export type CheckPhase = "active" | "resolved";
+export type CheckOutcome = "celebration";
 
-/** One failed check question and where to remediate it. */
-export interface RemediationItem {
-  retakeCheckId: string;
-  remediationStepId: string;
-}
-
-/** What the coordinator should do after a batch of checks is presented. */
+/** What the coordinator should do after the check stage finishes. */
 export type CheckDirective =
   | { kind: "finish"; outcome: CheckOutcome }
-  | { kind: "remediate-round"; items: RemediationItem[] }
-  | { kind: "formal-loop"; formalFirstStepId: string };
+  | { kind: "retake-check" };
 
 export class CheckMachine {
-  private phase: CheckPhase = "initial";
+  private phase: CheckPhase = "active";
   private readonly answered = new Map<string, boolean>();
-  private formalLoopConsumed = false;
   private outcome: CheckOutcome | null = null;
   private readonly config: CheckConfig;
   /** The valid check step ids — only these may be scored. */
@@ -56,10 +50,6 @@ export class CheckMachine {
     return n;
   }
 
-  get isFormalLoopConsumed(): boolean {
-    return this.formalLoopConsumed;
-  }
-
   get finalOutcome(): CheckOutcome | null {
     return this.outcome;
   }
@@ -70,9 +60,9 @@ export class CheckMachine {
   }
 
   /**
-   * Record (or update, on a retake) one check question's result. No-op once
-   * the check is resolved, so a stale/late result cannot move the final
-   * `score` after completion.
+   * Record (or update, on a retake attempt) one check question's result.
+   * No-op once the check is resolved, so a stale/late result cannot move
+   * the final `score` after completion.
    */
   recordResult(checkId: string, correct: boolean): void {
     if (this.phase === "resolved") return;
@@ -80,21 +70,13 @@ export class CheckMachine {
     this.answered.set(checkId, correct);
   }
 
-  /** Check step ids that are currently recorded as failed, in script order. */
-  private failedChecks(): string[] {
-    return getChapterSteps("check")
-      .map((s) => s.id)
-      .filter((id) => this.answered.get(id) === false);
-  }
-
   /**
-   * Decide routing after the current batch of checks has been presented.
-   * Call once per stage boundary (after the initial 5, after the retakes,
-   * after the formal-loop re-run).
+   * Decide routing after a full check pass has been recorded. Pass the
+   * bar → celebration (terminal). Below the bar → `retake-check`, with
+   * the score wiped so the next round starts clean.
    */
   resolveStage(): CheckDirective {
-    // `resolved` is terminal — never re-evaluate a settled outcome, so a
-    // stale or late `recordResult` cannot flip celebration ⇄ checkFailed.
+    // `resolved` is terminal — never re-evaluate a settled celebration.
     if (this.phase === "resolved" && this.outcome) {
       return { kind: "finish", outcome: this.outcome };
     }
@@ -105,27 +87,9 @@ export class CheckMachine {
       return { kind: "finish", outcome: "celebration" };
     }
 
-    if (this.phase === "initial") {
-      this.phase = "remediation";
-      const items: RemediationItem[] = this.failedChecks().map((id) => ({
-        retakeCheckId: id,
-        remediationStepId: this.config.remediationMap?.[id] ?? id,
-      }));
-      return { kind: "remediate-round", items };
-    }
-
-    if (this.phase === "remediation") {
-      this.phase = "formal-loop";
-      this.formalLoopConsumed = true;
-      // Fresh tally for the formal-loop re-run of all five checks.
-      this.answered.clear();
-      const formalFirstStepId = getChapter("formal")?.firstStepId ?? "formal_q1";
-      return { kind: "formal-loop", formalFirstStepId };
-    }
-
-    // phase === "formal-loop": the one allowed loop is spent and still failing.
-    this.phase = "resolved";
-    this.outcome = "checkFailed";
-    return { kind: "finish", outcome: "checkFailed" };
+    // Below the bar — retake from check_q1. Clear the tally so the next
+    // round scores fresh; phase stays "active".
+    this.answered.clear();
+    return { kind: "retake-check" };
   }
 }

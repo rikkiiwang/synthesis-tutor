@@ -147,6 +147,83 @@ describe("LessonProvider / useLesson", () => {
     expect(screen.getByTestId("outcome").textContent).toBe("passed");
   });
 
+  it("routes back to check_q1 with the RetakeCheckCard pending when the check stage finishes below the 4/5 bar", () => {
+    function FailFlowProbe() {
+      const l = useLesson();
+      return (
+        <div>
+          <span data-testid="step">{l.currentStep.id}</span>
+          <span data-testid="outcome">{l.outcome}</span>
+          <span data-testid="retake">
+            {l.checkRetakePending ? "yes" : "no"}
+          </span>
+          <button data-testid="admin" onClick={() => l.setMode("admin")}>
+            m
+          </button>
+          <button data-testid="goto" onClick={() => l.goToChapter("check")}>
+            g
+          </button>
+          <button
+            data-testid="wrong-num"
+            onClick={() => l.submitAnswer({ kind: "numeric", value: 0 })}
+          >
+            n
+          </button>
+          <button
+            data-testid="wrong-multi"
+            onClick={() =>
+              l.submitAnswer({ kind: "multi_choice", optionIds: [] })
+            }
+          >
+            x
+          </button>
+          <button
+            data-testid="wrong-choice"
+            onClick={() =>
+              l.submitAnswer({ kind: "choice", optionId: "false" })
+            }
+          >
+            t
+          </button>
+          <button data-testid="wssubmit" onClick={() => l.submitCheckWorkspace()}>
+            s
+          </button>
+          <button
+            data-testid="wrong-frac"
+            onClick={() =>
+              l.submitAnswer({ kind: "fraction", numerator: 1, denominator: 7 })
+            }
+          >
+            f
+          </button>
+          <button data-testid="dismiss" onClick={l.dismissCheckRetake}>
+            d
+          </button>
+        </div>
+      );
+    }
+    render(
+      <LessonProvider>
+        <FailFlowProbe />
+      </LessonProvider>,
+    );
+    fireEvent.click(screen.getByTestId("admin"));
+    fireEvent.click(screen.getByTestId("goto"));
+    fireEvent.click(screen.getByTestId("wrong-num")); // q1 -> q2 (wrong)
+    fireEvent.click(screen.getByTestId("wrong-multi")); // q2 -> q3 (wrong)
+    fireEvent.click(screen.getByTestId("wrong-choice")); // q3 -> q4 (wrong)
+    fireEvent.click(screen.getByTestId("wssubmit")); // q4 -> q5 (no workspace satisfaction → wrong)
+    fireEvent.click(screen.getByTestId("wrong-frac")); // q5 -> resolve (wrong)
+    // 0/5 — engine rerouted back to check_q1, retake overlay pending.
+    expect(screen.getByTestId("step").textContent).toBe("check_q1");
+    expect(screen.getByTestId("retake").textContent).toBe("yes");
+    // Outcome is still in-progress until the student passes a future run.
+    expect(screen.getByTestId("outcome").textContent).toBe("in-progress");
+    // Dismissing the card clears the pending flag.
+    fireEvent.click(screen.getByTestId("dismiss"));
+    expect(screen.getByTestId("retake").textContent).toBe("no");
+  });
+
   it("marks chapterTransitionPending whenever the engine crosses a chapter boundary", () => {
     function TransitionProbe() {
       const {

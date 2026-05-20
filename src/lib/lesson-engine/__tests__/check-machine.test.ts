@@ -16,33 +16,47 @@ describe("CheckMachine — pass on first try", () => {
     expect(m.resolveStage()).toEqual({ kind: "finish", outcome: "celebration" });
     expect(m.passed).toBe(true);
   });
-});
 
-describe("CheckMachine — remediation round", () => {
-  it("routes failed questions to their remediation steps", () => {
+  it("finishes at celebration with 5/5 correct", () => {
     const m = new CheckMachine();
-    // q3 and q5 wrong → score 3 → remediation.
-    recordAll(m, [true, true, false, true, false]);
-    const directive = m.resolveStage();
-    expect(directive.kind).toBe("remediate-round");
-    if (directive.kind !== "remediate-round") throw new Error("unreachable");
-    expect(directive.items.map((i) => i.retakeCheckId)).toEqual([
-      "check_q3",
-      "check_q5",
-    ]);
-    // remediationMap: check_q3 -> formal_q3, check_q5 -> formal_q4.
-    expect(directive.items[0].remediationStepId).toBe("formal_q3");
-    expect(directive.items[1].remediationStepId).toBe("formal_q4");
-  });
-
-  it("reaches celebration when retakes pass", () => {
-    const m = new CheckMachine();
-    recordAll(m, [true, true, false, true, false]);
-    m.resolveStage(); // -> remediation
-    m.recordResult("check_q3", true);
-    m.recordResult("check_q5", true);
+    recordAll(m, [true, true, true, true, true]);
+    expect(m.score).toBe(5);
     expect(m.resolveStage()).toEqual({ kind: "finish", outcome: "celebration" });
     expect(m.passed).toBe(true);
+  });
+});
+
+describe("CheckMachine — retake on fail", () => {
+  it("returns retake-check below the 4/5 bar and clears the score", () => {
+    const m = new CheckMachine();
+    recordAll(m, [true, true, false, true, false]);
+    expect(m.score).toBe(3);
+    expect(m.resolveStage()).toEqual({ kind: "retake-check" });
+    // Score wiped so the next run starts fresh; phase stays active.
+    expect(m.score).toBe(0);
+    expect(m.passed).toBe(false);
+    expect(m.finalOutcome).toBeNull();
+  });
+
+  it("accepts a fresh run after a retake and resolves to celebration", () => {
+    const m = new CheckMachine();
+    recordAll(m, [false, false, false, false, false]);
+    expect(m.resolveStage()).toEqual({ kind: "retake-check" });
+    // Retake: the student gets 4/5 this time.
+    recordAll(m, [true, true, true, true, false]);
+    expect(m.resolveStage()).toEqual({ kind: "finish", outcome: "celebration" });
+    expect(m.passed).toBe(true);
+  });
+
+  it("allows unlimited retakes — fail again still routes to retake-check", () => {
+    const m = new CheckMachine();
+    recordAll(m, [false, false, false, false, false]);
+    expect(m.resolveStage()).toEqual({ kind: "retake-check" });
+    recordAll(m, [true, false, false, false, false]);
+    expect(m.resolveStage()).toEqual({ kind: "retake-check" });
+    recordAll(m, [true, true, false, false, false]);
+    expect(m.resolveStage()).toEqual({ kind: "retake-check" });
+    expect(m.passed).toBe(false);
   });
 });
 
@@ -53,45 +67,12 @@ describe("CheckMachine — input validation", () => {
       m.recordResult(id, true),
     );
     expect(m.score).toBe(0);
-    expect(m.resolveStage().kind).toBe("remediate-round");
+    expect(m.resolveStage().kind).toBe("retake-check");
   });
 });
 
-describe("CheckMachine — formal loop and terminal failure", () => {
-  it("loops to the formal chapter once when remediation does not pass", () => {
-    const m = new CheckMachine();
-    recordAll(m, [true, true, false, true, false]);
-    m.resolveStage(); // -> remediation
-    // Retakes still wrong.
-    m.recordResult("check_q3", false);
-    m.recordResult("check_q5", false);
-    const directive = m.resolveStage();
-    expect(directive).toEqual({
-      kind: "formal-loop",
-      formalFirstStepId: "formal_q1",
-    });
-    expect(m.isFormalLoopConsumed).toBe(true);
-  });
-
-  it("ends in checkFailed (not passed) when the formal loop still fails", () => {
-    const m = new CheckMachine();
-    recordAll(m, [true, false, false, false, false]);
-    m.resolveStage(); // -> remediation
-    ["check_q2", "check_q3", "check_q4", "check_q5"].forEach((id) =>
-      m.recordResult(id, false),
-    );
-    m.resolveStage(); // -> formal-loop (answered cleared)
-    // Formal-loop re-run of all five, still below the bar.
-    recordAll(m, [true, true, false, false, false]);
-    expect(m.resolveStage()).toEqual({
-      kind: "finish",
-      outcome: "checkFailed",
-    });
-    expect(m.passed).toBe(false);
-    expect(m.finalOutcome).toBe("checkFailed");
-  });
-
-  it("keeps a settled outcome stable across later resolveStage calls", () => {
+describe("CheckMachine — settled outcome stability", () => {
+  it("keeps a settled celebration stable across later resolveStage calls", () => {
     const m = new CheckMachine();
     recordAll(m, [true, true, true, true, true]);
     expect(m.resolveStage()).toEqual({ kind: "finish", outcome: "celebration" });
@@ -101,16 +82,5 @@ describe("CheckMachine — formal loop and terminal failure", () => {
     expect(m.resolveStage()).toEqual({ kind: "finish", outcome: "celebration" });
     expect(m.passed).toBe(true);
     expect(m.score).toBe(5);
-  });
-
-  it("reaches celebration if the formal-loop re-run passes", () => {
-    const m = new CheckMachine();
-    recordAll(m, [false, false, false, false, false]);
-    m.resolveStage();
-    CHECK_IDS.forEach((id) => m.recordResult(id, false));
-    m.resolveStage(); // -> formal-loop
-    recordAll(m, [true, true, true, true, false]);
-    expect(m.resolveStage()).toEqual({ kind: "finish", outcome: "celebration" });
-    expect(m.passed).toBe(true);
   });
 });

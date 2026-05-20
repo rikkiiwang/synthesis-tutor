@@ -69,24 +69,24 @@ describe("LessonEngine — admin-mode navigation", () => {
 
     expect(engine.goToChapter("check", "admin")).toBe(true);
     expect(engine.getCheckMachine().score).toBe(0);
-    expect(engine.getCheckMachine().currentPhase).toBe("initial");
+    expect(engine.getCheckMachine().currentPhase).toBe("active");
     expect(engine.getState().currentStepId).toBe("check_q1");
   });
 
-  it("preserves the check machine for formal-loop routing", () => {
+  it("preserves the check machine when rerouting for a retake", () => {
     const engine = new LessonEngine();
     const machine = engine.getCheckMachine();
-    // Drive the machine into a formal-loop state.
+    // Drive the machine into a retake state.
     ["check_q1", "check_q2", "check_q3", "check_q4", "check_q5"].forEach((id) =>
       machine.recordResult(id, false),
     );
-    machine.resolveStage(); // -> remediation
-    machine.resolveStage(); // -> formal-loop
-    expect(machine.isFormalLoopConsumed).toBe(true);
+    expect(machine.resolveStage()).toEqual({ kind: "retake-check" });
 
-    // The formal-loop routing must keep the same machine, not reset it.
-    engine.goToChapter("formal", "admin", { preserveCheckMachine: true });
+    // The retake routing must keep the same machine, not reset it — the
+    // scoring history (the cleared `answered` map and the active phase)
+    // must carry across the goToChapter call.
+    engine.goToChapter("check", "admin", { preserveCheckMachine: true });
     expect(engine.getCheckMachine()).toBe(machine);
-    expect(engine.getCheckMachine().isFormalLoopConsumed).toBe(true);
+    expect(engine.getCheckMachine().score).toBe(0);
   });
 });

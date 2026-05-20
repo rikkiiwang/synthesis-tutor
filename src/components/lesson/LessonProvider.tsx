@@ -79,6 +79,15 @@ export interface LessonContextValue {
   chapterTransitionPending: LessonStage | null;
   /** Dismiss the current chapter-transition overlay (the StageCard tap). */
   dismissChapterTransition: () => void;
+  /**
+   * True when the student finished the check chapter below the 4/5 bar
+   * and is being asked to retake it. The RetakeCheckCard renders an
+   * overlay while this is true; the engine is already rerouted to
+   * check_q1 underneath so dismissing the card reveals the fresh start.
+   */
+  checkRetakePending: boolean;
+  /** Dismiss the retake overlay (the RetakeCheckCard tap). */
+  dismissCheckRetake: () => void;
 }
 
 const LessonContext = createContext<LessonContextValue | null>(null);
@@ -132,6 +141,13 @@ export function LessonProvider({ children }: { children: ReactNode }) {
       const eng = engineRef.current!;
       return eng.currentStep.id === "hook_story" ? null : eng.currentChapter;
     });
+  /**
+   * True while the check-retake overlay is up. Set when the check stage
+   * resolves below the 4/5 bar; cleared by tapping the RetakeCheckCard.
+   * The engine is rerouted to check_q1 at the same moment this flips
+   * true, so dismissing the card reveals the fresh first question.
+   */
+  const [checkRetakePending, setCheckRetakePending] = useState<boolean>(false);
 
   // Persist lesson progress on every nav / mode / xp change.
   const navCountForPersist = engine.getState().history.length;
@@ -172,26 +188,25 @@ export function LessonProvider({ children }: { children: ReactNode }) {
 
   /**
    * After a check answer, the engine's scripted transitions walk
-   * check_q1..check_q5 and on into `celebration`. When that walk reaches the
-   * end of the check stage, consult the CheckMachine: below the pass bar it
-   * routes back through the formal chapter (remediation / one formal loop)
-   * rather than letting the lesson falsely complete.
+   * check_q1..check_q5 and on into `celebration`. When that walk reaches
+   * the end of the check stage, consult the CheckMachine:
    *
-   * Simplification (logged decision): both `remediate-round` and
-   * `formal-loop` directives replay the formal chapter; the per-question
-   * `remediationMap` routing is collapsed into a formal-chapter replay. The
-   * CheckMachine still enforces scoring, the one-loop cap, and the
-   * celebration / checkFailed outcomes.
+   *   - score ≥ 4/5  → leave the engine at celebration; outcome flips
+   *                    to "passed" below and the lesson is done.
+   *   - score < 4/5  → reroute the engine back to check_q1 and pop the
+   *                    RetakeCheckCard. The student gets a fresh score
+   *                    on the next pass. There is no terminal failure
+   *                    outcome; retakes are unlimited.
    */
   const resolveCheckIfStageEnded = (answeredStepStage: LessonStage) => {
     if (answeredStepStage !== "check") return;
     if (engine.currentStep.id !== "celebration") return;
     const directive = engine.getCheckMachine().resolveStage();
-    if (directive.kind === "remediate-round" || directive.kind === "formal-loop") {
-      engine.goToChapter("formal", mode, { preserveCheckMachine: true });
+    if (directive.kind === "retake-check") {
+      setCheckRetakePending(true);
+      engine.goToChapter("check", mode, { preserveCheckMachine: true });
     }
-    // `finish` (celebration / checkFailed): leave the engine; `outcome` below
-    // reflects the result.
+    // `finish` celebration: leave the engine; `outcome` below reflects it.
   };
 
   /** Add the current step's concept to the mastered set (idempotent). */
@@ -200,13 +215,12 @@ export function LessonProvider({ children }: { children: ReactNode }) {
     setConceptsMastered((prev) => (prev.includes(tag) ? prev : [...prev, tag]));
   }
 
+  // CheckMachine only resolves to "celebration" — there is no terminal
+  // failure outcome anymore (retakes are unlimited). The lesson is
+  // "passed" once the engine reaches celebration; otherwise "in-progress".
   const checkOutcome = engine.getCheckMachine().finalOutcome;
   const outcome: LessonOutcome =
-    checkOutcome === "checkFailed"
-      ? "needs-review"
-      : checkOutcome === "celebration" || state.complete
-        ? "passed"
-        : "in-progress";
+    checkOutcome === "celebration" || state.complete ? "passed" : "in-progress";
 
   /**
    * Synchronously derive whether a StageCard transition is pending. We
@@ -296,6 +310,8 @@ export function LessonProvider({ children }: { children: ReactNode }) {
     dismissChapterTransition: () => {
       setTransitionDismissedChapter(engine.currentChapter);
     },
+    checkRetakePending,
+    dismissCheckRetake: () => setCheckRetakePending(false),
   };
 
   return (
