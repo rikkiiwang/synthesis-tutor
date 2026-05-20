@@ -1,0 +1,63 @@
+/* CheckFeedbackCard — brief ✓ / ✘ overlay that covers the rail (not
+   the workspace) after each check answer. Sits at the same z-index as
+   the StageCard so it always wins against the question chrome behind. */
+
+.card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  padding: 2rem;
+  color: #f4ecd6;
+  z-index: 60;
+  text-align: center;
+  pointer-events: none; /* auto-dismisses on a timer; not tappable */
+  animation: feedbackIn 200ms ease-out 1;
+}
+
+/* Two soft variants so the result reads at a glance. Both stay warm
+   and child-friendly — green/coral, not red/green stoplight. */
+.cardCorrect {
+  background: linear-gradient(160deg, #2a6e5e 0%, #1f5044 100%);
+}
+
+.cardIncorrect {
+  background: linear-gradient(160deg, #3e2a2a 0%, #2a1c1c 100%);
+}
+
+.icon {
+  font-size: 4.5rem;
+  line-height: 1;
+  font-weight: 800;
+}
+
+.cardCorrect .icon {
+  color: #cdebc4;
+  text-shadow: 0 0 22px rgba(140, 230, 160, 0.5);
+}
+
+.cardIncorrect .icon {
+  color: #f7d2cc;
+  text-shadow: 0 0 22px rgba(230, 140, 130, 0.45);
+}
+
+.label {
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+@keyframes feedbackIn {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

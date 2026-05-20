@@ -52,7 +52,7 @@ export function ScriptedTutor() {
             data-testid="question-counter"
             aria-label={`Question ${counter.index} of ${counter.total}`}
           >
-            {counter.index} / {counter.total}
+            Step {counter.index} of {counter.total}
           </span>
         ) : (
           <span aria-hidden="true" />

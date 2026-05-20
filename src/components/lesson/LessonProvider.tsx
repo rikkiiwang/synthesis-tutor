@@ -88,6 +88,13 @@ export interface LessonContextValue {
   checkRetakePending: boolean;
   /** Dismiss the retake overlay (the RetakeCheckCard tap). */
   dismissCheckRetake: () => void;
+  /**
+   * Per-question feedback for the check chapter — non-null briefly after
+   * each check answer. The CheckFeedbackCard renders a short ✓ / ✘
+   * overlay so the student sees whether each answer was right before
+   * the next question takes the rail. Auto-clears after ~1.2s.
+   */
+  checkFeedback: { correct: boolean } | null;
 }
 
 const LessonContext = createContext<LessonContextValue | null>(null);
@@ -148,6 +155,23 @@ export function LessonProvider({ children }: { children: ReactNode }) {
    * true, so dismissing the card reveals the fresh first question.
    */
   const [checkRetakePending, setCheckRetakePending] = useState<boolean>(false);
+  /**
+   * Per-question feedback for the check chapter. Set on every check
+   * answer, cleared by a setTimeout in the submit handler so the
+   * overlay shows for ~1.2s and then yields to the next question (or
+   * the retake card, depending on the score at q5).
+   */
+  const [checkFeedback, setCheckFeedback] = useState<{ correct: boolean } | null>(null);
+  const checkFeedbackTimerRef = useRef<number | null>(null);
+  useEffect(() => {
+    return () => {
+      // Defensive: clear any pending feedback timer on unmount.
+      if (checkFeedbackTimerRef.current !== null) {
+        window.clearTimeout(checkFeedbackTimerRef.current);
+        checkFeedbackTimerRef.current = null;
+      }
+    };
+  }, []);
 
   // Persist lesson progress on every nav / mode / xp change.
   const navCountForPersist = engine.getState().history.length;
@@ -209,6 +233,25 @@ export function LessonProvider({ children }: { children: ReactNode }) {
     // `finish` celebration: leave the engine; `outcome` below reflects it.
   };
 
+  /**
+   * Trigger the brief ✓ / ✘ overlay after a check answer. After ~1.2s,
+   * the overlay clears and any stage-boundary resolution (retake or
+   * celebration) runs. Keeping the resolution deferred means the retake
+   * card doesn't pop simultaneously with the feedback for q5.
+   */
+  function flashCheckFeedback(correct: boolean, answeredStage: LessonStage) {
+    setCheckFeedback({ correct });
+    if (checkFeedbackTimerRef.current !== null) {
+      window.clearTimeout(checkFeedbackTimerRef.current);
+    }
+    checkFeedbackTimerRef.current = window.setTimeout(() => {
+      checkFeedbackTimerRef.current = null;
+      setCheckFeedback(null);
+      resolveCheckIfStageEnded(answeredStage);
+      forceRender();
+    }, 1200);
+  }
+
   /** Add the current step's concept to the mastered set (idempotent). */
   function registerConceptMastery(stepId: string): void {
     const tag = tagFor(stepId);
@@ -217,10 +260,20 @@ export function LessonProvider({ children }: { children: ReactNode }) {
 
   // CheckMachine only resolves to "celebration" — there is no terminal
   // failure outcome anymore (retakes are unlimited). The lesson is
-  // "passed" once the engine reaches celebration; otherwise "in-progress".
+  // "passed" once the CheckMachine resolves to celebration, OR the
+  // engine sits at celebration without an unresolved check answer.
+  //
+  // `checkFeedback` gates the `state.complete` path so the engine's
+  // brief stop at celebration between a wrong q5 answer and the
+  // deferred retake routing does NOT flip outcome to "passed" for
+  // 1.2s (which would also wrongly fire the lesson_complete SFX).
   const checkOutcome = engine.getCheckMachine().finalOutcome;
   const outcome: LessonOutcome =
-    checkOutcome === "celebration" || state.complete ? "passed" : "in-progress";
+    checkOutcome === "celebration"
+      ? "passed"
+      : state.complete && checkFeedback === null
+        ? "passed"
+        : "in-progress";
 
   /**
    * Synchronously derive whether a StageCard transition is pending. We
@@ -266,7 +319,11 @@ export function LessonProvider({ children }: { children: ReactNode }) {
       const result = engine.submitAnswer(answer);
       if (result && step.stage === "check") {
         engine.getCheckMachine().recordResult(step.id, result.correct);
-        resolveCheckIfStageEnded(step.stage);
+        // Flash the per-question feedback first; the stage-boundary
+        // resolution (retake or celebration) is deferred until the
+        // overlay clears so the student sees the result before any
+        // re-routing happens.
+        flashCheckFeedback(result.correct, step.stage);
       }
       if (result?.correct && result?.graded !== false) {
         setXp((v) => v + 1);
@@ -288,7 +345,7 @@ export function LessonProvider({ children }: { children: ReactNode }) {
       const result = engine.submitCheckWorkspace();
       if (result && step.stage === "check") {
         engine.getCheckMachine().recordResult(step.id, result.correct);
-        resolveCheckIfStageEnded(step.stage);
+        flashCheckFeedback(result.correct, step.stage);
       }
       if (result?.correct) {
         setXp((v) => v + 1);
@@ -312,6 +369,7 @@ export function LessonProvider({ children }: { children: ReactNode }) {
     },
     checkRetakePending,
     dismissCheckRetake: () => setCheckRetakePending(false),
+    checkFeedback,
   };
 
   return (

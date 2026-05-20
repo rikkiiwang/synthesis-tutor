@@ -20,16 +20,25 @@ test.describe("check chapter — retake on fail", () => {
     await page.getByTestId("stage-card").click(); // dismiss the 'Show what you know' card
 
     // check_q1 — numeric_input, expects 3. Submit a wrong value.
-    await expect(page.getByTestId("question-counter")).toHaveText("1 / 5");
+    await expect(page.getByTestId("question-counter")).toHaveText("Step 1 of 5");
     await page.getByTestId("numpad-key-0").click();
     await page.getByTestId("numpad-key-ok").click();
 
+    // Per-question feedback flashes "Not this time" briefly, then clears.
+    await expect(page.getByTestId("check-feedback-card")).toHaveAttribute(
+      "data-correct",
+      "false",
+    );
+    await expect(page.getByTestId("check-feedback-card")).toHaveCount(0, {
+      timeout: 3000,
+    });
+
     // check_q2 — multi_choice. Submit empty (wrong).
-    await expect(page.getByTestId("question-counter")).toHaveText("2 / 5");
+    await expect(page.getByTestId("question-counter")).toHaveText("Step 2 of 5");
     await page.locator('button:has-text("Submit")').click();
 
     // check_q3 — choice. Pick "False" (3/4 = 9/12 is actually true).
-    await expect(page.getByTestId("question-counter")).toHaveText("3 / 5");
+    await expect(page.getByTestId("question-counter")).toHaveText("Step 3 of 5");
     await page.locator('button:has-text("False")').click();
 
     // check_q4 — workspace_only check. Submit without arranging anything.
@@ -53,6 +62,6 @@ test.describe("check chapter — retake on fail", () => {
     // Tap to dismiss; underneath, the engine is already on check_q1.
     await page.getByTestId("retake-check-card").click();
     await expect(page.getByTestId("retake-check-card")).toHaveCount(0);
-    await expect(page.getByTestId("question-counter")).toHaveText("1 / 5");
+    await expect(page.getByTestId("question-counter")).toHaveText("Step 1 of 5");
   });
 });

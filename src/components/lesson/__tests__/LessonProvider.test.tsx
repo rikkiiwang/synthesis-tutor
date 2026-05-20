@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { LessonProvider, useLesson } from "@/components/lesson/LessonProvider";
 
 /** A probe component that surfaces lesson context for assertions. */
@@ -76,7 +76,7 @@ describe("LessonProvider / useLesson", () => {
     expect(screen.getByTestId("score").textContent).toBe("1");
   });
 
-  it("marks the lesson passed when the check stage clears the 4/5 bar", () => {
+  it("marks the lesson passed when the check stage clears the 4/5 bar", async () => {
     function FlowProbe() {
       const l = useLesson();
       return (
@@ -143,11 +143,18 @@ describe("LessonProvider / useLesson", () => {
     fireEvent.click(screen.getByTestId("wsok"));
     fireEvent.click(screen.getByTestId("wssubmit")); // q4 -> q5
     fireEvent.click(screen.getByTestId("frac")); // q5 -> resolve
+    // Engine reaches celebration synchronously, but `outcome` is gated
+    // on the per-question feedback overlay clearing (~1.2s).
     expect(screen.getByTestId("step").textContent).toBe("celebration");
-    expect(screen.getByTestId("outcome").textContent).toBe("passed");
+    await waitFor(
+      () => {
+        expect(screen.getByTestId("outcome").textContent).toBe("passed");
+      },
+      { timeout: 2000 },
+    );
   });
 
-  it("routes back to check_q1 with the RetakeCheckCard pending when the check stage finishes below the 4/5 bar", () => {
+  it("routes back to check_q1 with the RetakeCheckCard pending when the check stage finishes below the 4/5 bar", async () => {
     function FailFlowProbe() {
       const l = useLesson();
       return (
@@ -214,9 +221,16 @@ describe("LessonProvider / useLesson", () => {
     fireEvent.click(screen.getByTestId("wrong-choice")); // q3 -> q4 (wrong)
     fireEvent.click(screen.getByTestId("wssubmit")); // q4 -> q5 (no workspace satisfaction → wrong)
     fireEvent.click(screen.getByTestId("wrong-frac")); // q5 -> resolve (wrong)
-    // 0/5 — engine rerouted back to check_q1, retake overlay pending.
-    expect(screen.getByTestId("step").textContent).toBe("check_q1");
-    expect(screen.getByTestId("retake").textContent).toBe("yes");
+    // 0/5 — but the retake routing is deferred until the per-question
+    // feedback overlay finishes (~1.2s). Immediately after the click
+    // the engine is at celebration; we wait for the timer to fire.
+    await waitFor(
+      () => {
+        expect(screen.getByTestId("step").textContent).toBe("check_q1");
+        expect(screen.getByTestId("retake").textContent).toBe("yes");
+      },
+      { timeout: 2000 },
+    );
     // Outcome is still in-progress until the student passes a future run.
     expect(screen.getByTestId("outcome").textContent).toBe("in-progress");
     // Dismissing the card clears the pending flag.

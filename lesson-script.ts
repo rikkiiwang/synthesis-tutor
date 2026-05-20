@@ -367,9 +367,11 @@ export const LESSON_STEPS: LessonStep[] = [
       expectedValue: 5,
       placeholder: "? / 10",
     },
-    // Workspace as thinking tool: student can lay out 1/10 blocks to see how
-    // many cover 1/2 before committing a number.
-    enabledActions: ["select", "place_in_stage", "place_in_comparison", "combine", "reset"],
+    // Workspace as thinking tool: student can lay out 1/10 blocks on the
+    // Stage to see how many cover 1/2 before committing a number. No
+    // compare lanes here — they'd be a redundant second canvas for a
+    // step whose answer is a typed number, not a side-by-side proof.
+    enabledActions: ["select", "place_in_stage", "combine", "reset"],
     workspaceLocked: false,
     onCorrect: "formal_q5",
     onIncorrect:

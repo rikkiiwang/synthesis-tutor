@@ -7,6 +7,7 @@ import { ScriptedTutor } from "./lesson/ScriptedTutor";
 import { AIHelper } from "./lesson/AIHelper";
 import { StageCard } from "./lesson/StageCard";
 import { RetakeCheckCard } from "./lesson/RetakeCheckCard";
+import { CheckFeedbackCard } from "./lesson/CheckFeedbackCard";
 import { useLesson } from "./lesson/LessonProvider";
 import { clearAll, loadProfile } from "@/lib/persistence/local-store";
 
@@ -80,6 +81,7 @@ export function TutorRail() {
 
       <StageCard />
       <RetakeCheckCard />
+      <CheckFeedbackCard />
     </aside>
   );
 }
