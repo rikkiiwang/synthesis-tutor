@@ -113,6 +113,12 @@ function InteractionControls() {
       );
 
     case "choice":
+      // Celebration is terminal — its onCorrect self-loops, so a normal
+      // choice render would leave the buttons looking unresponsive. Hand
+      // off to a dedicated control that swaps in a closing message.
+      if (currentStep.id === "celebration") {
+        return <CelebrationChoice options={interaction.options} />;
+      }
       return (
         <>
           {interaction.options.map((option) => (
@@ -294,5 +300,60 @@ function WorkspacePlaceholder() {
           </button>
         ))}
     </div>
+  );
+}
+
+/**
+ * Celebration choice — the lesson's terminal step. Its `onCorrect`
+ * self-loops, so a regular choice button would leave the user tapping
+ * with no visible response. Instead, this control records the tap
+ * locally and swaps the buttons for a short farewell keyed to which
+ * option was chosen. The engine still receives the submit (so xp /
+ * concept tally don't silently miss it) but the visible UI is owned
+ * by this component.
+ */
+function CelebrationChoice({
+  options,
+}: {
+  options: { id: string; label: string }[];
+}) {
+  const { submitAnswer } = useLesson();
+  const [chosen, setChosen] = useState<string | null>(null);
+
+  if (chosen !== null) {
+    const message =
+      chosen === "more"
+        ? "Ask the Tutor any fraction question you want — the panel on the right is yours."
+        : "Great work today! You learned that the same amount can wear different names. See you next time! 🎉";
+    return (
+      <div
+        className={styles.celebrationFarewell}
+        data-testid="celebration-farewell"
+        data-choice={chosen}
+        role="status"
+        aria-live="polite"
+      >
+        {message}
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {options.map((option) => (
+        <button
+          key={option.id}
+          type="button"
+          className={styles.choice}
+          data-testid={`celebration-option-${option.id}`}
+          onClick={() => {
+            setChosen(option.id);
+            submitAnswer({ kind: "choice", optionId: option.id });
+          }}
+        >
+          {option.label}
+        </button>
+      ))}
+    </>
   );
 }

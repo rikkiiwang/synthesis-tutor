@@ -18,6 +18,13 @@ function AdminNav() {
       >
         check
       </button>
+      <button
+        data-testid="go-celebration"
+        onClick={() => goToChapter("celebration")}
+        disabled={mode !== "admin"}
+      >
+        celebrate
+      </button>
     </div>
   );
 }
@@ -52,6 +59,34 @@ describe("ScriptedTutor — choice rendering", () => {
     // bleed onto the new step — the new prompt should render with an
     // empty feedback slot.
     expect(screen.getByTestId("feedback-message").textContent).toBe("");
+  });
+});
+
+describe("ScriptedTutor — celebration", () => {
+  it("swaps the celebration choices for a farewell after a tap", () => {
+    renderTutor();
+    fireEvent.click(screen.getByTestId("set-admin"));
+    fireEvent.click(screen.getByTestId("go-celebration"));
+    // Both option buttons render initially.
+    expect(screen.getByTestId("celebration-option-done")).toBeInTheDocument();
+    expect(screen.getByTestId("celebration-option-more")).toBeInTheDocument();
+    // Tap "done" — buttons disappear, farewell replaces them.
+    fireEvent.click(screen.getByTestId("celebration-option-done"));
+    expect(screen.queryByTestId("celebration-option-done")).toBeNull();
+    expect(screen.queryByTestId("celebration-option-more")).toBeNull();
+    const farewell = screen.getByTestId("celebration-farewell");
+    expect(farewell).toHaveAttribute("data-choice", "done");
+    expect(farewell.textContent ?? "").toContain("Great work today");
+  });
+
+  it("uses a tutor-handoff farewell when the 'more' option is tapped", () => {
+    renderTutor();
+    fireEvent.click(screen.getByTestId("set-admin"));
+    fireEvent.click(screen.getByTestId("go-celebration"));
+    fireEvent.click(screen.getByTestId("celebration-option-more"));
+    const farewell = screen.getByTestId("celebration-farewell");
+    expect(farewell).toHaveAttribute("data-choice", "more");
+    expect(farewell.textContent ?? "").toContain("Ask the Tutor");
   });
 });
 

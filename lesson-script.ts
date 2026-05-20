@@ -500,7 +500,12 @@ export const LESSON_STEPS: LessonStep[] = [
     prompt:
       "Build 4/8 with your blocks, then prove it equals 1/2 by placing a 1/2 block next to it.",
     interaction: { kind: "workspace_only" },
-    enabledActions: ["select", "place_in_stage", "place_in_comparison", "reset"],
+    // Compare lanes only — the proof is a side-by-side equivalence, and
+    // the validator gates on `zone: "comparison"`. Enabling
+    // place_in_stage too misled students into dropping the blocks on
+    // the Stage's multi-row layout where the workspace never registers
+    // as satisfied.
+    enabledActions: ["select", "place_in_comparison", "reset"],
     workspaceLocked: false,
     expectedWorkspaceState: {
       description: "Four 1/8 blocks AND one 1/2 block in comparison zone, equal length",
