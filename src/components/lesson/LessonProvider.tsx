@@ -95,6 +95,16 @@ export interface LessonContextValue {
    * the next question takes the rail. Auto-clears after ~1.2s.
    */
   checkFeedback: { correct: boolean } | null;
+  /**
+   * True once the student tapped "Show me harder fractions" on the
+   * celebration screen. Unlocks the right panel (workspace) into a
+   * full free-play mode — every tray block, the lanes, split / combine
+   * / reset are all enabled. The engine state is left untouched
+   * (still sitting at celebration); this is a UI-only override.
+   */
+  celebrationFreePlay: boolean;
+  /** Enter the free-play mode (called by CelebrationChoice on "more"). */
+  enterCelebrationFreePlay: () => void;
 }
 
 const LessonContext = createContext<LessonContextValue | null>(null);
@@ -163,6 +173,13 @@ export function LessonProvider({ children }: { children: ReactNode }) {
    */
   const [checkFeedback, setCheckFeedback] = useState<{ correct: boolean } | null>(null);
   const checkFeedbackTimerRef = useRef<number | null>(null);
+  /**
+   * Free-play override for the celebration screen. Off by default; flips
+   * on when the student picks the "Show me harder fractions" option so
+   * the right-panel workspace becomes a sandbox. Stays UI-only (the
+   * engine is still parked at celebration).
+   */
+  const [celebrationFreePlay, setCelebrationFreePlay] = useState<boolean>(false);
   useEffect(() => {
     return () => {
       // Defensive: clear any pending feedback timer on unmount.
@@ -370,6 +387,8 @@ export function LessonProvider({ children }: { children: ReactNode }) {
     checkRetakePending,
     dismissCheckRetake: () => setCheckRetakePending(false),
     checkFeedback,
+    celebrationFreePlay,
+    enterCelebrationFreePlay: () => setCelebrationFreePlay(true),
   };
 
   return (

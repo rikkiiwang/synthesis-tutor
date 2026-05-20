@@ -79,14 +79,32 @@ describe("ScriptedTutor — celebration", () => {
     expect(farewell.textContent ?? "").toContain("Great work today");
   });
 
-  it("uses a tutor-handoff farewell when the 'more' option is tapped", () => {
-    renderTutor();
+  it("uses a free-play farewell + flips the workspace flag when 'more' is tapped", () => {
+    function FreePlayProbe() {
+      const { celebrationFreePlay } = useLesson();
+      return (
+        <span data-testid="free-play">
+          {celebrationFreePlay ? "yes" : "no"}
+        </span>
+      );
+    }
+    render(
+      <LessonProvider>
+        <AdminNav />
+        <FreePlayProbe />
+        <ScriptedTutor />
+      </LessonProvider>,
+    );
     fireEvent.click(screen.getByTestId("set-admin"));
     fireEvent.click(screen.getByTestId("go-celebration"));
+    expect(screen.getByTestId("free-play").textContent).toBe("no");
     fireEvent.click(screen.getByTestId("celebration-option-more"));
     const farewell = screen.getByTestId("celebration-farewell");
     expect(farewell).toHaveAttribute("data-choice", "more");
-    expect(farewell.textContent ?? "").toContain("Ask the Tutor");
+    // Copy points at the right-panel workspace (the actual unlocked
+    // surface), and the Tutor handoff is a secondary mention.
+    expect(farewell.textContent ?? "").toContain("blocks on the right");
+    expect(screen.getByTestId("free-play").textContent).toBe("yes");
   });
 });
 

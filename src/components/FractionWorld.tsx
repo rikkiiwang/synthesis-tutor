@@ -195,9 +195,29 @@ export function FractionWorld() {
     enabledActions,
     workspaceSatisfied,
     setWorkspaceSatisfied,
+    celebrationFreePlay,
   } = useLesson();
 
-  const can = (action: string) => enabledActions.includes(action as never);
+  /**
+   * When the student picks "Show me harder fractions" on the celebration
+   * screen, the LessonProvider flips `celebrationFreePlay`. We override
+   * the script's enabledActions for that case so every workspace action
+   * is available, turning the right panel into a sandbox.
+   */
+  const FREE_PLAY_ACTIONS = [
+    "select",
+    "place_in_stage",
+    "place_in_comparison",
+    "split",
+    "combine",
+    "reset",
+  ] as const;
+  const effectiveActions =
+    celebrationFreePlay && currentStep.stage === "celebration"
+      ? (FREE_PLAY_ACTIONS as readonly string[])
+      : (enabledActions as readonly string[]);
+
+  const can = (action: string) => effectiveActions.includes(action);
   const canPlace = can("place_in_stage") || can("place_in_comparison");
 
   // Clear the workspace (and any armed block / in-flight drag) on every
@@ -545,6 +565,12 @@ export function FractionWorld() {
    *   normal  — workspace is a thinking tool (default)
    */
   const workspaceState: "active" | "locked" | "normal" = (() => {
+    // Free-play override after celebration — the workspace IS the
+    // activity now, not just a thinking tool, so the active treatment
+    // (warm glow + lit zones) is the right read.
+    if (celebrationFreePlay && currentStep.stage === "celebration") {
+      return "active";
+    }
     const interactionKind = currentStep.interaction.kind;
     if (
       interactionKind === "workspace_only" ||

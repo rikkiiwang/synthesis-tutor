@@ -317,13 +317,13 @@ function CelebrationChoice({
 }: {
   options: { id: string; label: string }[];
 }) {
-  const { submitAnswer } = useLesson();
+  const { submitAnswer, enterCelebrationFreePlay } = useLesson();
   const [chosen, setChosen] = useState<string | null>(null);
 
   if (chosen !== null) {
     const message =
       chosen === "more"
-        ? "Ask the Tutor any fraction question you want — the panel on the right is yours."
+        ? "The blocks on the right are yours now — split, combine, build any fraction you can think of. The Tutor is right here in the chat below if you want to ask anything."
         : "Great work today! You learned that the same amount can wear different names. See you next time! 🎉";
     return (
       <div
@@ -349,6 +349,13 @@ function CelebrationChoice({
           onClick={() => {
             setChosen(option.id);
             submitAnswer({ kind: "choice", optionId: option.id });
+            if (option.id === "more") {
+              // Unlock the right-panel workspace so the farewell copy
+              // actually delivers on the "blocks on the right are yours"
+              // promise. Done as a UI-only override; the engine stays
+              // parked at celebration.
+              enterCelebrationFreePlay();
+            }
           }}
         >
           {option.label}
