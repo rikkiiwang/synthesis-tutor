@@ -444,6 +444,96 @@ repo. First visit shows the `Onboarding` screen; later visits resume
 the saved step + mode and show a `ResumeModal` ("Welcome back, NAME!")
 that offers "Pick up where I left off" or "Start over".
 
+The production data layer is **Supabase** — see `Future Work` below.
+
+## Deployment
+
+The running prototype is deployed on **Railway** with GitHub auto-deploy
+from the `main` branch:
+
+- **Live:** https://synthesis-tutor-production.up.railway.app
+- **Builder:** Nixpacks (auto-detected Next.js). No `railway.json` or
+  `Dockerfile` needed.
+- **Runtime env:** `ANTHROPIC_API_KEY` only (optional — the AI helper
+  falls back to canned replies without it). The ElevenLabs key is
+  build-time only and lives in local `.env.local`; the generated mp3s
+  are committed to the repo under `public/audio/`.
+
+Railway runs the compute; the data layer is intentionally absent — see
+the next section for the Supabase plan.
+
+## Future Work
+
+### Supabase as the production data layer
+
+The architecture explicitly leaves the data layer for v2 so the
+prototype could ship without an auth dependency. Supabase is the
+chosen target because it matches the shape of what we already store:
+
+**What it would store**
+
+- `profiles` — one row per student. Mirrors today's `StoredProfile`
+  (name + avatar), plus `auth_user_id` for the RLS tie-in.
+- `progress` — one row per (student, lesson). Mirrors today's
+  `StoredProgress` (`currentStepId`, `mode`, `xp`,
+  `conceptsMastered`). Updated on every lesson move.
+- `check_attempts` (new) — one row per check question answered.
+  Carries `(student_id, step_id, correct, attempted_at)` so a
+  teacher dashboard can see where students struggle.
+- `tutor_sessions` (optional) — one row per AI-helper exchange if we
+  ever want to audit conversations.
+
+**What it would enable**
+
+- **Cross-device resume.** A student who started on an iPad in class
+  can finish at home — the same `profile_id` + `progress` row loads.
+- **Real accounts.** Supabase Auth (email + magic link, or social)
+  replaces the localStorage `Onboarding` capture with a real login.
+- **Teacher dashboard.** A `/teacher` route reads from `profiles` +
+  `progress` + `check_attempts` (cross-row, RLS-gated to the
+  teacher's classroom) and shows who passed, who's stuck, and where.
+- **Cohort analytics.** Aggregate `check_attempts` to find the
+  question every class fails first.
+
+**Why it's not in today**
+
+The demo runs as a single-presenter walkthrough on one device. The
+mock layer (`src/lib/persistence/local-store.ts`) satisfies all the
+read/write calls in the existing code; replacing it with Supabase is
+a four-file change (load / save / clear + a thin auth wrapper), not
+a refactor.
+
+**Migration path (mechanical)**
+
+1. `npm i @supabase/supabase-js` + create the Supabase project.
+2. Run SQL migrations for the four tables above with RLS policies
+   tying every row to `auth.uid()`.
+3. Replace the bodies of `loadProfile` / `saveProfile` /
+   `loadProgress` / `saveProgress` with Supabase reads + writes.
+   The `Profile` / `Progress` types stay the same.
+4. Add a real login screen in front of `LessonProvider` — Supabase
+   Auth's drop-in UI handles the form.
+5. Set the four env vars (`NEXT_PUBLIC_SUPABASE_URL`,
+   `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
+   `SUPABASE_SERVICE_ROLE_KEY`, plus the existing
+   `ANTHROPIC_API_KEY`) on Railway.
+
+None of `LessonProvider`, the engine, the UI, or the tests need to
+change — they all already talk through `local-store.ts`'s interface.
+
+### Other deferred items
+
+- **Voice picker UI.** Today the tutor speaks in Rachel (ElevenLabs
+  stock voice). A settings UI to pick from the stock library is
+  straightforward; the existing `ELEVENLABS_VOICE_ID` env var
+  already lets you swap with a regenerate.
+- **Multi-lesson support.** `lesson-script.ts` is one authored
+  module. Multi-lesson would expand to a directory of scripts plus
+  a landing page.
+- **Pre-quiz.** The architecture-prep doc considered a pre-quiz
+  before the hook; we judged the Check chapter as the post-quiz to
+  be sufficient and skipped it. Still on the table.
+
 ## Interaction Design Rules
 
 - The tutor rail should guide, not dominate.

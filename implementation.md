@@ -158,10 +158,29 @@ The whole suite is green:
 
 ---
 
-## 5. Known gaps + follow-ups
+## 5. Deployment
 
-- **Real Supabase wiring** (auth, profiles, progress, RLS schema). The
-  mock layer covers the demo; the swap is mechanical.
+The running prototype is live at
+**https://synthesis-tutor-production.up.railway.app**, deployed on
+Railway with GitHub auto-build from `main`.
+
+- **Builder:** Nixpacks auto-detected Next.js; no `railway.json` or
+  `Dockerfile` needed.
+- **Runtime env:** `ANTHROPIC_API_KEY` only (optional; without it the
+  AI helper returns canned replies). The ElevenLabs key never reaches
+  the server — generated mp3s ship in `public/audio/` as static
+  assets.
+- **Redeploy:** `git push` to GitHub. The fan-out push setup on
+  `origin` also keeps the Gauntlet GitLab mirror in sync.
+
+## 6. Known gaps + follow-ups
+
+- **Supabase as the production data layer.** Today profile +
+  progress live in browser `localStorage`; nothing persists across
+  devices or browser wipes. `architecture.md → Future Work` lays out
+  the planned schema (`profiles`, `progress`, `check_attempts`),
+  the RLS strategy, and the four-file migration path so the swap
+  is mechanical. This is the top deferred item.
 - **ElevenLabs key rotation.** The keys you added to `.env.local`
   during this session appeared in plaintext in chat — treat them as
   compromised and rotate at convenience.

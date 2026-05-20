@@ -5,6 +5,14 @@ equivalence** (e.g. 1/2 = 2/4) through a **scripted tutor** in a left rail
 and an **interactive fraction-bar manipulative** on the right. Designed for
 **iPad in landscape orientation** in a standard web browser.
 
+### 🚀 Live demo
+
+**https://synthesis-tutor-production.up.railway.app**
+
+Deployed on Railway from this repo's `main` branch — every push redeploys.
+Open it on an iPad in landscape (or set your browser to a 1194×834 viewport)
+for the intended layout.
+
 > See `architecture.md` for the original design intent and
 > `implementation.md` for what was actually built (with an audit trail of
 > the play-session optimizations that shaped the final UX).
@@ -22,7 +30,8 @@ and an **interactive fraction-bar manipulative** on the right. Designed for
 | AI helper side-chat: stage-aware pre-prompt chips, hint escalation (L1 → L2 → L3), free-text input, **chapter-summary memory** across the lesson. Anthropic Messages API (`claude-haiku-4-5`) when `ANTHROPIC_API_KEY` is set; canned fallback otherwise | **Working** |
 | Onboarding + Resume modal + localStorage profile + lesson-progress persistence | **Mock / local mode** |
 | Celebration free-play: "Show me harder fractions" unlocks the right panel as a sandbox | **Working** |
-| Real Supabase auth / profile / progress | **Not implemented** — the local-store mirrors the row shape; the swap is mechanical |
+| Deployed to Railway (auto-build + auto-deploy from GitHub `main`) | **Live** at the URL above |
+| Real Supabase auth / profile / progress + teacher dashboard | **Future work** — see [Future work](#future-work). The local-store module mirrors Supabase row shape so the swap is mechanical |
 
 ## Tech stack
 
@@ -150,6 +159,68 @@ fall back.
 - **Supabase variables** (`NEXT_PUBLIC_SUPABASE_URL`,
   `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`) are in
   the example for documentation only — no code reads them today.
+
+## Deployment
+
+The app is deployed on **Railway** with GitHub auto-deploy on every push
+to `main`. The build is Next.js's standard `npm run build` → `npm run
+start` (Railway autodetects via Nixpacks; no `railway.json` or Dockerfile
+needed).
+
+**Runtime env vars on Railway:**
+
+| Name | Required? | Purpose |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | Optional but recommended | Lets `/api/ai-helper` call the real Anthropic API. Without it, the rail returns deterministic canned replies — the demo still works. |
+
+`ELEVENLABS_API_KEY` is **not** needed at runtime — the tutor voice mp3s
+and SFX are committed to the repo under `public/audio/` and served as
+static assets. Regenerating audio is a local-only workflow:
+`npm run generate-audio` (needs the key in `.env.local`), then commit
+the new mp3s + manifest.
+
+To redeploy: `git push` to GitHub. Railway picks it up automatically.
+
+## Future work
+
+What this prototype does NOT have yet, in priority order:
+
+1. **Supabase auth + persistence.** Today the student's profile (name,
+   avatar) and lesson progress (current step, XP, mastered concepts)
+   live in browser `localStorage` only — they don't survive a browser
+   wipe, a different device, or a different browser. Real production
+   needs a database. The chosen path is Supabase:
+   - A `profiles` table for name + avatar
+   - A `progress` table for `currentStepId` / `mode` / `xp` /
+     `conceptsMastered`
+   - Both gated by Row-Level Security tied to `auth.uid()`
+   - Supabase Auth for the login flow (email + magic link or social)
+
+   The `src/lib/persistence/local-store.ts` module was deliberately
+   shaped so the swap is mechanical — its `StoredProfile` and
+   `StoredProgress` types match what a Supabase row would carry. The
+   four env vars in `.env.local.example`
+   (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
+   `SUPABASE_SERVICE_ROLE_KEY`) are documented so they can drop in
+   without a config rewrite.
+
+2. **Teacher dashboard.** Once profiles and progress live in Supabase,
+   a small `/teacher` route can show which students passed the check,
+   where they got stuck, and how many tried each chapter. None of
+   this is built today.
+
+3. **Cohort analytics + answer history.** Storing every check answer
+   would let an instructor see which questions are tripping students
+   up. Schema would live alongside `progress`.
+
+4. **Voice picker UI.** Today the tutor speaks in Rachel; swapping
+   needs an `ELEVENLABS_VOICE_ID` change + a regenerate. A settings
+   UI to pick from ElevenLabs's stock voices is straightforward.
+
+5. **Additional lessons.** The architecture treats `lesson-script.ts`
+   as a single authored script. Multi-lesson support would expand
+   this into a directory of scripts plus a "pick a lesson" landing
+   page.
 
 ## Architecture in one sentence
 
