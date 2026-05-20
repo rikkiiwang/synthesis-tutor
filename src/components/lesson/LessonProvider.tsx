@@ -68,6 +68,17 @@ export interface LessonContextValue {
   goToChapter: (chapterId: LessonStage) => void;
   canNavigateTo: (chapterId: LessonStage) => boolean;
   checkMachine: CheckMachine;
+  /**
+   * If non-null, the engine has just crossed into this chapter and is
+   * waiting for the StageCard overlay to be tapped before continuing.
+   * Audio playback and any other "the question is live" cues are
+   * suppressed while this is non-null. Derived synchronously from a
+   * dismissed-chapter ref so consumers see the pending state on the same
+   * render the chapter changed — no useEffect ordering races.
+   */
+  chapterTransitionPending: LessonStage | null;
+  /** Dismiss the current chapter-transition overlay (the StageCard tap). */
+  dismissChapterTransition: () => void;
 }
 
 const LessonContext = createContext<LessonContextValue | null>(null);
@@ -99,6 +110,15 @@ export function LessonProvider({ children }: { children: ReactNode }) {
    * (Wave B preview) and any future per-concept mastery surface.
    */
   const [conceptsMastered, setConceptsMastered] = useState<ConceptTag[]>([]);
+  /**
+   * The last chapter whose StageCard the student dismissed. Initialised
+   * to whatever chapter the engine starts in, so the initial-mount
+   * chapter never shows a transition. When `engine.currentChapter`
+   * drifts away from this value, `chapterTransitionPending` becomes
+   * truthy synchronously and consumers know to defer.
+   */
+  const [transitionDismissedChapter, setTransitionDismissedChapter] =
+    useState<LessonStage>(() => engineRef.current!.currentChapter);
 
   // Persist lesson progress on every nav / mode / xp change.
   const navCountForPersist = engine.getState().history.length;
@@ -175,6 +195,18 @@ export function LessonProvider({ children }: { children: ReactNode }) {
         ? "passed"
         : "in-progress";
 
+  /**
+   * Synchronously derive whether a StageCard transition is pending. We
+   * intentionally avoid a useEffect here — if we waited for an effect,
+   * the tutor-audio hook in `ScriptedTutor` would already have fired
+   * its play() for the new step by the time the pending flag flipped
+   * (child effects commit before parent effects).
+   */
+  const chapterTransitionPending: LessonStage | null =
+    engine.currentChapter !== transitionDismissedChapter
+      ? engine.currentChapter
+      : null;
+
   // Fire the lesson-complete chime once, the first time outcome flips to
   // "passed" — covers both the celebration-by-script path and the check
   // machine's celebration directive.
@@ -247,6 +279,10 @@ export function LessonProvider({ children }: { children: ReactNode }) {
     },
     canNavigateTo: (chapterId) => engine.canNavigateTo(chapterId, mode),
     checkMachine: engine.getCheckMachine(),
+    chapterTransitionPending,
+    dismissChapterTransition: () => {
+      setTransitionDismissedChapter(engine.currentChapter);
+    },
   };
 
   return (

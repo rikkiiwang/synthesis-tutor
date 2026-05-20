@@ -180,7 +180,7 @@ export const LESSON_STEPS: LessonStep[] = [
     id: "hook_setup",
     stage: "hook",
     prompt:
-      "Great question! Today you'll use fraction blocks to figure this out. The answer might surprise you.",
+      "Let's find out together! Today you'll use fraction blocks to figure this out. The answer might surprise you.",
     interaction: {
       kind: "choice",
       options: [{ id: "ready", label: "Let's go!" }],

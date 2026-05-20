@@ -147,6 +147,45 @@ describe("LessonProvider / useLesson", () => {
     expect(screen.getByTestId("outcome").textContent).toBe("passed");
   });
 
+  it("marks chapterTransitionPending whenever the engine crosses a chapter boundary", () => {
+    function TransitionProbe() {
+      const {
+        chapterTransitionPending,
+        dismissChapterTransition,
+        setMode,
+        goToChapter,
+      } = useLesson();
+      return (
+        <div>
+          <span data-testid="pending">{chapterTransitionPending ?? "none"}</span>
+          <button data-testid="admin" onClick={() => setMode("admin")}>
+            m
+          </button>
+          <button data-testid="go" onClick={() => goToChapter("exploration")}>
+            go
+          </button>
+          <button data-testid="dismiss" onClick={dismissChapterTransition}>
+            d
+          </button>
+        </div>
+      );
+    }
+    render(
+      <LessonProvider>
+        <TransitionProbe />
+      </LessonProvider>,
+    );
+    // Initial mount in `hook` — no pending transition.
+    expect(screen.getByTestId("pending").textContent).toBe("none");
+    fireEvent.click(screen.getByTestId("admin"));
+    fireEvent.click(screen.getByTestId("go"));
+    // Synchronous derivation — pending flag flips on the same render the
+    // chapter changes.
+    expect(screen.getByTestId("pending").textContent).toBe("exploration");
+    fireEvent.click(screen.getByTestId("dismiss"));
+    expect(screen.getByTestId("pending").textContent).toBe("none");
+  });
+
   it("throws when useLesson is used outside a provider", () => {
     // Silence the expected React error boundary console noise.
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});

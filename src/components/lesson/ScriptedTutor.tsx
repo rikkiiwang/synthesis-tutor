@@ -27,11 +27,15 @@ function questionCounter(
  * message, all driven by the lesson engine via `useLesson()`.
  */
 export function ScriptedTutor() {
-  const { currentStep, feedback, nudge } = useLesson();
+  const { currentStep, feedback, nudge, chapterTransitionPending } = useLesson();
   // Auto-play the per-step ElevenLabs mp3 on every step change. The mp3s
   // are produced offline by `npm run generate-audio`; missing files fail
-  // silent (no error UI, just no voice).
-  const { muted, toggleMuted } = useTutorAudio(currentStep.id);
+  // silent (no error UI, just no voice). While a chapter transition is
+  // pending (the StageCard overlay is up), defer playback so the next
+  // prompt doesn't start speaking under the card.
+  const { muted, toggleMuted } = useTutorAudio(currentStep.id, {
+    paused: chapterTransitionPending !== null,
+  });
 
   const counter = questionCounter(currentStep.id);
 

@@ -78,11 +78,20 @@ function primeAudioOnce(): void {
  * ElevenLabs) when the step changes. Falls back to silence if the file
  * isn't on disk yet (404). Honors a persistent mute toggle so a learner
  * or presenter can silence the voice entirely.
+ *
+ * `paused` defers playback while a chapter-transition overlay is up —
+ * we don't want the next chapter's first prompt to start speaking under
+ * the StageCard. When `paused` flips back to false, the current step's
+ * audio plays.
  */
-export function useTutorAudio(stepId: string): {
+export function useTutorAudio(
+  stepId: string,
+  options: { paused?: boolean } = {},
+): {
   muted: boolean;
   toggleMuted: () => void;
 } {
+  const paused = options.paused ?? false;
   const [muted, setMuted] = useState<boolean>(() => loadMuted());
   const lastPlayedRef = useRef<string | null>(null);
 
@@ -94,8 +103,21 @@ export function useTutorAudio(stepId: string): {
 
   // Auto-play on step change. We compare against lastPlayedRef so a
   // re-render that doesn't change the step doesn't restart the audio.
+  // While `paused` is true we don't update lastPlayedRef, so when it
+  // flips false this effect re-runs and plays the now-current step.
   useEffect(() => {
     if (muted) return;
+    if (paused) {
+      // A new chapter just started but the StageCard is still up — stop
+      // any audio that may already be playing from the previous step and
+      // wait for the dismiss. The next pass (paused === false) will play.
+      const audio = getAudio();
+      if (audio) {
+        audio.pause();
+        audio.currentTime = 0;
+      }
+      return;
+    }
     if (lastPlayedRef.current === stepId) return;
     lastPlayedRef.current = stepId;
     const audio = getAudio();
@@ -110,7 +132,7 @@ export function useTutorAudio(stepId: string): {
     audio.play().catch(() => {
       // file missing (404) or autoplay rejected — fail silent
     });
-  }, [stepId, muted]);
+  }, [stepId, muted, paused]);
 
   const toggleMuted = useCallback(() => {
     setMuted((prev) => {
