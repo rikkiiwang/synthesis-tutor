@@ -36,7 +36,9 @@ yarn-error.log*
 .claude/settings.local.json
 
 # Generated tutor audio — produced by `npm run generate-audio` from
-# lesson-script.ts via ElevenLabs. The manifests stay tracked so we can
-# see what's expected; mp3s themselves are binaries and not committed.
-/public/audio/prompts/*.mp3
-/public/audio/sfx/*.mp3
+# lesson-script.ts via ElevenLabs.
+#
+# Committed to the repo so Railway / any other host can serve them
+# without an ElevenLabs key at runtime. Regenerate locally with
+# `npm run generate-audio` whenever a prompt's text changes; the
+# manifest hash check skips unchanged entries.
