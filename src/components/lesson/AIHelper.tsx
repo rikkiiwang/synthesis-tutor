@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { useLesson } from "./LessonProvider";
 import {
-  CHIP_IDS,
   CHIP_LABELS,
+  COACH_CHIP_IDS,
+  STAGE_CHIP_SETS,
   cannedReply,
   type ChipId,
+  type HintLevel,
 } from "@/lib/ai-helper/canned";
 import type { AIHelperRequest, AIHelperResponse } from "@/app/api/ai-helper/route";
 import styles from "./AIHelper.module.css";
@@ -33,10 +35,32 @@ export function AIHelper() {
   const [exchanges, setExchanges] = useState<ExchangeEntry[]>([]);
   const [pending, setPending] = useState<Pending>(null);
   const [draft, setDraft] = useState("");
+  /**
+   * Hint-level state, keyed by step id. Each tap of "Give me a hint" on the
+   * same step escalates one rung (1 → 2 → 3, then saturates). The map is
+   * scoped to this component instance so navigating off the step resets
+   * the cursor for the next visit — matches the architecture-optimization
+   * doc's "Resets per step".
+   */
+  const [hintLevels, setHintLevels] = useState<Record<string, HintLevel>>({});
+  const currentHintLevel: HintLevel = hintLevels[currentStep.id] ?? 1;
+
+  // Stage-aware chip set — restricts e.g. the Check stage to hint-only so
+  // the helper can't be coaxed into revealing answers.
+  const chipsForStage = STAGE_CHIP_SETS[currentStep.stage] ?? ["give-hint"];
 
   const ask = async (chipId: ChipId, studentQuestion?: string) => {
     if (pending) return;
     setPending(chipId);
+
+    // For hint chips, compute the rung we're about to use and bump for next.
+    const askedLevel: HintLevel = chipId === "give-hint" ? currentHintLevel : 1;
+    if (chipId === "give-hint") {
+      setHintLevels((prev) => ({
+        ...prev,
+        [currentStep.id]: Math.min(3, currentHintLevel + 1) as HintLevel,
+      }));
+    }
 
     const payload: AIHelperRequest = {
       chipId,
@@ -49,9 +73,10 @@ export function AIHelper() {
         selectedBlocks: [],
       },
       studentQuestion,
+      hintLevel: chipId === "give-hint" ? askedLevel : undefined,
     };
 
-    let reply = cannedReply(chipId, currentStep.stage);
+    let reply = cannedReply(chipId, currentStep.stage, askedLevel);
     let source: ExchangeEntry["source"] = "canned";
     try {
       const res = await fetch("/api/ai-helper", {
@@ -100,9 +125,11 @@ export function AIHelper() {
       data-testid="ai-helper"
       aria-label="AI helper"
     >
-      <span className={styles.label}>Ask the Tutor</span>
+      <span className={styles.label} data-testid="ai-section-tutor">
+        Ask the Tutor
+      </span>
       <div className={styles.chips}>
-        {CHIP_IDS.map((id) => (
+        {chipsForStage.map((id) => (
           <button
             key={id}
             type="button"
@@ -112,9 +139,42 @@ export function AIHelper() {
             onClick={() => ask(id)}
           >
             {CHIP_LABELS[id]}
+            {id === "give-hint" ? (
+              <span
+                className={styles.chipLevel}
+                data-testid="hint-level"
+                aria-label={`hint level ${currentHintLevel}`}
+                title={`Hint level ${currentHintLevel}/3`}
+              >
+                {" "}
+                · {currentHintLevel}/3
+              </span>
+            ) : null}
           </button>
         ))}
       </div>
+      {/* Talk to Coach — second affordance. Motivation-only chips. */}
+      <span
+        className={`${styles.label} ${styles.coachLabel}`}
+        data-testid="ai-section-coach"
+      >
+        Talk to Coach
+      </span>
+      <div className={styles.chips}>
+        {COACH_CHIP_IDS.map((id) => (
+          <button
+            key={id}
+            type="button"
+            className={`${styles.chip} ${styles.coachChip}`}
+            data-testid={`ai-chip-${id}`}
+            disabled={pending !== null}
+            onClick={() => ask(id)}
+          >
+            {CHIP_LABELS[id]}
+          </button>
+        ))}
+      </div>
+
       <form className={styles.askForm} onSubmit={sendDraft}>
         <input
           type="text"

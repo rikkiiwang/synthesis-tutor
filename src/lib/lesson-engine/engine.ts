@@ -7,6 +7,7 @@
 import {
   LESSON_STEPS,
   LESSON_CHAPTERS,
+  CHECK_CONFIG,
   type LessonStep,
   type LessonStage,
   type FractionAction,
@@ -20,6 +21,11 @@ import {
   type AnswerResult,
 } from "./evaluators";
 import { CheckMachine } from "./check-machine";
+import {
+  DEMO_MASTERY_POLICY,
+  applyMasteryPolicy,
+  type MasteryPolicy,
+} from "@/lib/mastery";
 
 /** The terminal step id; reaching it completes the lesson. */
 export const CELEBRATION_STEP_ID = "celebration";
@@ -84,10 +90,20 @@ export class LessonEngine {
   private readonly completedChapterIds = new Set<LessonStage>();
   /** Furthest chapter (by script order) the student has progressed into. */
   private highestChapterIndexReached: number;
+  /**
+   * Mastery policy in effect for this engine instance. Defaults to the
+   * demo bar (4 of 5); a future production caller can pass
+   * `PRODUCTION_MASTERY_POLICY` to raise the threshold without script
+   * edits. See `src/lib/mastery.ts`.
+   */
+  private readonly masteryPolicy: MasteryPolicy;
   /** The check-stage machine; replaced on chapter jumps so it starts fresh. */
-  private checkMachine = new CheckMachine();
+  private checkMachine: CheckMachine;
 
-  constructor(startStepId: string = LESSON_STEPS[0].id) {
+  constructor(
+    startStepId: string = LESSON_STEPS[0].id,
+    masteryPolicy: MasteryPolicy = DEMO_MASTERY_POLICY,
+  ) {
     this.state = {
       currentStepId: startStepId,
       history: [startStepId],
@@ -96,6 +112,15 @@ export class LessonEngine {
     };
     const startStage = getStep(startStepId)?.stage;
     this.highestChapterIndexReached = startStage ? chapterIndex(startStage) : 0;
+    this.masteryPolicy = masteryPolicy;
+    this.checkMachine = new CheckMachine(
+      applyMasteryPolicy(masteryPolicy, CHECK_CONFIG),
+    );
+  }
+
+  /** Read the active mastery policy (immutable for the life of the engine). */
+  getMasteryPolicy(): MasteryPolicy {
+    return this.masteryPolicy;
   }
 
   /** A snapshot of engine state. */
@@ -341,7 +366,9 @@ export class LessonEngine {
     this.state.complete = chapter.firstStepId === CELEBRATION_STEP_ID;
     this.workspaceSatisfied = false;
     if (!options.preserveCheckMachine) {
-      this.checkMachine = new CheckMachine();
+      this.checkMachine = new CheckMachine(
+        applyMasteryPolicy(this.masteryPolicy, CHECK_CONFIG),
+      );
     }
     return true;
   }

@@ -91,6 +91,20 @@ export interface FractionBlock {
   zone: BlockZone;
   /** Set only when `zone === "comparison"`. */
   lane?: ComparisonLane;
+  /**
+   * Horizontal position in the stage as a fraction of stage width (0..1),
+   * pointing at the bar's left edge. Set only when `zone === "stage"` and
+   * the block was placed via drag; tap-placed blocks omit it and render
+   * left-flush. Compare lanes ignore this entirely — bars there always
+   * flow flush-left so the equivalence proof reads correctly.
+   */
+  x?: number;
+  /**
+   * Row index (0..MAX_ROWS-1) within the stage. Set only when `zone ===
+   * "stage"` and the block was placed via drag. Tap-placed blocks omit it
+   * and use the legacy single-row flow layout. Compare lanes ignore this.
+   */
+  row?: number;
 }
 
 /** The full manipulative state. */

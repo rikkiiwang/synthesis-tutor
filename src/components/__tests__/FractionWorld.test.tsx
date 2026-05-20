@@ -81,12 +81,15 @@ describe("FractionWorld — placement", () => {
     ).toHaveLength(1);
   });
 
-  it("does not place into the stage on a step without place_in_stage", () => {
+  it("hides the stage entirely on a step that only enables comparison placement", () => {
     renderWorld();
     fireEvent.click(screen.getByTestId("admin"));
-    fireEvent.click(screen.getByTestId("go-formal")); // formal_q1: no place_in_stage
-    fireEvent.click(stage());
-    expect(within(stage()).queryAllByTestId("ws-block")).toHaveLength(0);
+    fireEvent.click(screen.getByTestId("go-formal")); // formal_q1: only place_in_comparison
+    // Stage isn't rendered, so it can't accidentally accept a placement.
+    expect(screen.queryByTestId("fraction-stage")).toBeNull();
+    // The comparison lanes are still present (and now in the prominent spot).
+    expect(screen.getByTestId("comparison-lane-a")).toBeInTheDocument();
+    expect(screen.getByTestId("comparison-lane-b")).toBeInTheDocument();
   });
 });
 
@@ -130,7 +133,10 @@ describe("FractionWorld — split, combine, reset", () => {
     fireEvent.click(screen.getByTestId("tray-block-2"));
     fireEvent.click(stage());
     expect(within(stage()).getAllByTestId("ws-block")).toHaveLength(1);
-    fireEvent.click(screen.getByTestId("go-formal")); // step change
-    expect(within(stage()).queryAllByTestId("ws-block")).toHaveLength(0);
+    fireEvent.click(screen.getByTestId("go-formal")); // step change to formal_q1
+    // After navigation the Stage is hidden (formal_q1 only enables comparison).
+    // The workspace has been reset — no ws-block exists anywhere.
+    expect(screen.queryByTestId("fraction-stage")).toBeNull();
+    expect(screen.queryAllByTestId("ws-block")).toHaveLength(0);
   });
 });

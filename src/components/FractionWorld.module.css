@@ -1,18 +1,66 @@
+/* --------------------------------------------------------------
+   FractionWorld — the right pane manipulative.
+
+   Look:    deep chalkboard with faint ruled lines + chalk-dust corner.
+   Palette: per-denominator block colors (cream / sky / mint / amber /
+            lavender / soft yellow) defined as CSS variables so JS can
+            map a denominator to a hue without inline color literals.
+   Motion:  selection lift, place-bounce keyframe, satisfaction pulse.
+   States:  workspace-active, workspace-thinking, workspace-locked —
+            three distinct visual treatments so kids never confuse a
+            "wait, just buttons" step with a "your turn" step.
+   -------------------------------------------------------------- */
+
 .world {
+  --block-whole: #f3e6c4;     /* warm cream */
+  --block-half: #9bc7e8;      /* sky blue */
+  --block-fourth: #a6dfc6;    /* mint green */
+  --block-sixth: #f4b78a;     /* amber */
+  --block-eighth: #c9b8e8;    /* lavender */
+  --block-tenth: #f3e090;     /* soft yellow */
+  --board-green: #2a534a;
+  --board-green-light: #335f55;
+  --board-ink: #f4ecd6;       /* warm off-white chalk */
+  --board-ink-soft: #c9d2c9;  /* dimmer chalk for labels */
+  --board-rule: rgba(244, 236, 214, 0.07);
+
   flex: 1;
   height: 100%;
   display: flex;
   align-items: stretch;
   justify-content: center;
-  background: #2f5d50;
-  background-image: radial-gradient(
-    circle at 50% 40%,
-    #3a6e5f 0%,
-    #2f5d50 70%
-  );
-  color: #eaf3ef;
+  background:
+    /* faint ruled chalk lines */
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 31px,
+      var(--board-rule) 31px,
+      var(--board-rule) 32px
+    ),
+    /* soft vignette */
+    radial-gradient(
+      ellipse at 50% 35%,
+      var(--board-green-light) 0%,
+      var(--board-green) 75%
+    );
+  color: var(--board-ink);
   overflow: hidden;
   padding: 1.25rem;
+  position: relative;
+}
+
+/* A tiny chalk-dust sparkle in the top-right corner — pure decoration,
+   doesn't compete with the bars. */
+.world::after {
+  content: "✦";
+  position: absolute;
+  top: 0.9rem;
+  right: 1.1rem;
+  font-size: 0.9rem;
+  color: var(--board-ink);
+  opacity: 0.18;
+  pointer-events: none;
 }
 
 .board {
@@ -20,38 +68,91 @@
   flex-direction: column;
   gap: 1rem;
   width: 100%;
-  max-width: 720px;
+  max-width: 760px;
+  position: relative;
 }
+
+/* -------- Tray -------- */
 
 .tray {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
   padding: 0.6rem;
-  background: rgba(0, 0, 0, 0.18);
+  background: rgba(0, 0, 0, 0.15);
   border-radius: 0.7rem;
 }
 
+/* Tray tiles get the same cookie treatment as placed bars (gradient +
+   chip dots + inner highlight + thicker bottom shadow). Keeps the
+   visual language unified between "still in the tray" and "placed on
+   the board". The palette CSS var supplies the base color; the layered
+   radial-gradients on top simulate two chocolate chips at fixed spots. */
 .trayBlock {
-  padding: 0.5rem 0.85rem;
-  border: 1px solid #6fae9c;
-  border-radius: 0.5rem;
-  background: #244a40;
-  color: #eaf3ef;
-  font-weight: 600;
-  cursor: pointer;
+  min-width: 3.2rem;
+  padding: 0.5rem 0.9rem;
+  border: 2px solid rgba(31, 39, 51, 0.6);
+  border-radius: 0.55rem;
+  background-color: var(--block-whole);
+  background-image:
+    radial-gradient(
+      circle at 22% 35%,
+      rgba(58, 36, 16, 0.55) 0%,
+      rgba(58, 36, 16, 0.55) 10%,
+      transparent 11%
+    ),
+    radial-gradient(
+      circle at 78% 65%,
+      rgba(58, 36, 16, 0.4) 0%,
+      rgba(58, 36, 16, 0.4) 8%,
+      transparent 9%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.28) 0%,
+      rgba(255, 255, 255, 0) 45%,
+      rgba(0, 0, 0, 0.18) 100%
+    );
+  color: #1f2733;
+  font-weight: 700;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition: transform 120ms ease, box-shadow 120ms ease,
+    opacity 120ms ease, filter 120ms ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 2px 0 rgba(0, 0, 0, 0.16), 0 3px 6px rgba(0, 0, 0, 0.22);
+}
+
+.trayBlock:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 3px 0 rgba(0, 0, 0, 0.18), 0 6px 12px rgba(0, 0, 0, 0.28);
+}
+
+.trayBlock:active {
+  cursor: grabbing;
 }
 
 .trayBlockArmed {
-  background: #f0a64e;
-  border-color: #f0a64e;
-  color: #1f2733;
+  /* Override the dynamic background with the warm orange "armed" tone. */
+  background: #f0a64e !important;
+  border-color: #b07628;
+  box-shadow: 0 0 0 3px rgba(240, 166, 78, 0.35);
 }
 
 .trayBlock:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+  filter: grayscale(0.6);
 }
+
+.trayLabel {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* -------- Action bar -------- */
 
 .actions {
   display: flex;
@@ -60,41 +161,58 @@
 
 .actionButton {
   padding: 0.5rem 0.95rem;
-  border: 1px solid #6fae9c;
+  border: 1px solid rgba(244, 236, 214, 0.4);
   border-radius: 0.5rem;
-  background: #244a40;
-  color: #eaf3ef;
+  background: rgba(0, 0, 0, 0.15);
+  color: var(--board-ink);
   font-weight: 600;
   cursor: pointer;
+  transition: background 120ms ease, transform 80ms ease;
+}
+
+.actionButton:hover:not(:disabled) {
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.actionButton:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 .actionButton:disabled,
 .resetButton:disabled {
-  opacity: 0.4;
+  opacity: 0.35;
   cursor: not-allowed;
 }
 
 .resetButton {
   margin-left: auto;
   padding: 0.5rem 0.85rem;
-  border: 1px solid #6fae9c;
+  border: 1px solid rgba(244, 236, 214, 0.4);
   border-radius: 0.5rem;
   background: transparent;
-  color: #eaf3ef;
+  color: var(--board-ink);
   font-weight: 600;
   cursor: pointer;
+  transition: background 120ms ease;
 }
 
-.stage,
+.resetButton:hover:not(:disabled) {
+  background: rgba(244, 236, 214, 0.08);
+}
+
+/* -------- Drop zones -------- */
+
 .lane {
   display: block;
   width: 100%;
   text-align: left;
-  border: 2px dashed #6fae9c;
+  border: 2px dashed rgba(244, 236, 214, 0.25);
   border-radius: 0.7rem;
-  background: rgba(0, 0, 0, 0.12);
+  background: rgba(0, 0, 0, 0.14);
   color: inherit;
   cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease,
+    box-shadow 200ms ease;
 }
 
 .comparison {
@@ -103,14 +221,28 @@
   gap: 0.4rem;
 }
 
-.lane {
+/* When the Compare zone is the only active region for the current step
+   (formal_q1), it takes the prominent position the Stage usually
+   occupies — taller lanes, flex-grown to fill, more visual weight. */
+.comparisonSolo {
+  flex: 1;
+  gap: 0.8rem;
+}
+
+.comparisonSolo .lane {
+  min-height: 5.5rem;
+  padding: 0.7rem 0.9rem;
+}
+
+.lane:not(.stageZone) {
   min-height: 3.6rem;
   padding: 0.55rem 0.8rem;
 }
 
 .stageZone {
   flex: 1;
-  min-height: 7rem;
+  min-height: 8rem;
+  padding: 0.55rem 0.8rem;
 }
 
 .zoneHeader {
@@ -121,16 +253,16 @@
 
 .placeButton {
   padding: 0.3rem 0.7rem;
-  border: 1px solid #6fae9c;
+  border: 1px solid rgba(244, 236, 214, 0.4);
   border-radius: 0.4rem;
-  background: #244a40;
-  color: #eaf3ef;
+  background: rgba(0, 0, 0, 0.2);
+  color: var(--board-ink);
   font-size: 0.78rem;
   cursor: pointer;
 }
 
 .placeButton:disabled {
-  opacity: 0.4;
+  opacity: 0.35;
   cursor: not-allowed;
 }
 
@@ -138,18 +270,28 @@
   font-size: 0.72rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #b7ccc3;
+  color: var(--board-ink-soft);
 }
 
 .blockRow {
   display: flex;
   flex-wrap: wrap;
-  /* No gap: bars sit flush so their widths stay proportional to value;
-     the per-bar border provides visual separation. */
   gap: 0;
   margin-top: 0.4rem;
   width: 100%;
 }
+
+/* Stage row — positioned canvas, no flex; bars are absolute via inline
+   style (left % + top px), height set inline from the highest row in use. */
+.stageRow {
+  position: relative;
+  margin-top: 0.4rem;
+  width: 100%;
+  min-height: 9rem;
+  overflow: hidden;
+}
+
+/* -------- Bars -------- */
 
 .bar {
   display: flex;
@@ -159,15 +301,219 @@
   min-width: 2.5rem;
   height: 2.4rem;
   padding: 0 0.3rem;
-  border: 2px solid #1f3a32;
-  border-radius: 0.35rem;
-  background: #ffd27a;
+  border: 2px solid rgba(31, 39, 51, 0.5);
+  border-radius: 0.55rem;
+  /* Cookie treatment: chip dots + top-light-bottom-dark gradient layered
+     on top of the per-denominator palette color. Mixes naturally with
+     any palette variable so a sky-blue 1/2 becomes a "blueberry biscuit"
+     and a mint 1/4 becomes a "matcha biscuit". */
+  background-color: var(--block-whole);
+  background-image:
+    radial-gradient(
+      circle at 22% 35%,
+      rgba(58, 36, 16, 0.55) 0%,
+      rgba(58, 36, 16, 0.55) 10%,
+      transparent 11%
+    ),
+    radial-gradient(
+      circle at 78% 65%,
+      rgba(58, 36, 16, 0.4) 0%,
+      rgba(58, 36, 16, 0.4) 8%,
+      transparent 9%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.32) 0%,
+      rgba(255, 255, 255, 0) 45%,
+      rgba(0, 0, 0, 0.2) 100%
+    );
   color: #1f2733;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   font-weight: 700;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 3px 0 rgba(0, 0, 0, 0.18), 0 4px 10px rgba(0, 0, 0, 0.22);
+  /* place-bounce + lift on select use this transition. The scale-in
+     animation runs once at mount via animation-name below. */
+  transition: transform 140ms ease, box-shadow 140ms ease, outline-color 160ms ease;
+  animation: barPlace 220ms ease-out 1;
+}
+
+.bar:active {
+  cursor: grabbing;
+}
+
+.barLabel {
+  font-size: 0.95rem;
+  font-weight: 800;
 }
 
 .barSelected {
   outline: 3px solid #f0a64e;
-  outline-offset: 1px;
+  outline-offset: 2px;
+  transform: translateY(-2px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 4px 0 rgba(0, 0, 0, 0.2), 0 8px 16px rgba(0, 0, 0, 0.3);
+}
+
+@keyframes barPlace {
+  0% {
+    transform: scale(0.85);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.05);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* Satisfaction pulse — applied to the .world when the lesson engine
+   reports workspaceSatisfied. Once. */
+.satisfiedPulse {
+  animation: satisfyGlow 900ms ease-out 1;
+}
+
+@keyframes satisfyGlow {
+  0% {
+    box-shadow: inset 0 0 0 0 rgba(160, 230, 200, 0);
+  }
+  40% {
+    box-shadow: inset 0 0 80px 0 rgba(160, 230, 200, 0.35);
+  }
+  100% {
+    box-shadow: inset 0 0 0 0 rgba(160, 230, 200, 0);
+  }
+}
+
+/* -------- Workspace state indicators -------- */
+
+/* Active: a step that wants placements. Two flavours so the glow can
+   route to the zone that's actually accepting drops:
+     .worldStageActive  → glow on the Stage  (explore steps, free play)
+     .worldLanesActive  → glow on Lane A + B (formal Q1, check_q4)
+   A step that enables both (e.g. formal_q3 in admin demos) lights both. */
+.worldStageActive .stageZone {
+  border-color: rgba(240, 166, 78, 0.6);
+  box-shadow: 0 0 0 2px rgba(240, 166, 78, 0.18),
+    0 0 24px rgba(240, 166, 78, 0.16);
+  animation: laneYourTurn 2.2s ease-in-out infinite;
+}
+
+.worldLanesActive .comparison .lane {
+  border-color: rgba(240, 166, 78, 0.6);
+  box-shadow: 0 0 0 2px rgba(240, 166, 78, 0.18),
+    0 0 18px rgba(240, 166, 78, 0.14);
+  animation: laneYourTurn 2.2s ease-in-out infinite;
+}
+
+/* When only the lanes are accepting placements, dim the stage so the
+   student doesn't try to drop there. The padlock badge that appears in
+   `worldLocked` is overkill here (the workspace is still partly active),
+   so we just visually quiet the stage. */
+.worldLanesActive:not(.worldStageActive) .stageZone {
+  opacity: 0.45;
+  border-style: dashed;
+  border-color: rgba(244, 236, 214, 0.18);
+}
+
+@keyframes laneYourTurn {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px rgba(240, 166, 78, 0.18),
+      0 0 22px rgba(240, 166, 78, 0.14);
+  }
+  50% {
+    box-shadow: 0 0 0 3px rgba(240, 166, 78, 0.32),
+      0 0 30px rgba(240, 166, 78, 0.22);
+  }
+}
+
+/* Thinking-tool: the workspace is available, but the answer comes from
+   the rail. Normal look. (No additional class needed — the default
+   state.) */
+
+/* Locked: the workspace cannot be used on this step (no enabledActions).
+   Translucent chalk-dust overlay + a tiny padlock so kids know the
+   answer comes from the rail. */
+.worldLocked::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      circle at 30% 30%,
+      rgba(244, 236, 214, 0.1) 0%,
+      rgba(244, 236, 214, 0) 60%
+    ),
+    radial-gradient(
+      circle at 70% 70%,
+      rgba(244, 236, 214, 0.08) 0%,
+      rgba(244, 236, 214, 0) 60%
+    );
+  pointer-events: none;
+  z-index: 5;
+}
+
+.worldLocked .board {
+  filter: grayscale(0.35) opacity(0.85);
+}
+
+.lockBadge {
+  position: absolute;
+  top: 0.9rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.7rem;
+  background: rgba(31, 39, 51, 0.65);
+  color: var(--board-ink);
+  font-size: 0.78rem;
+  border-radius: 999px;
+  z-index: 6;
+  letter-spacing: 0.03em;
+}
+
+/* -------- Drag ghost -------- */
+
+.ghost {
+  position: fixed;
+  pointer-events: none;
+  padding: 0.4rem 0.7rem;
+  border: 2px solid rgba(31, 39, 51, 0.55);
+  border-radius: 0.55rem;
+  background-color: var(--block-whole);
+  background-image:
+    radial-gradient(
+      circle at 22% 35%,
+      rgba(58, 36, 16, 0.55) 0%,
+      rgba(58, 36, 16, 0.55) 10%,
+      transparent 11%
+    ),
+    radial-gradient(
+      circle at 78% 65%,
+      rgba(58, 36, 16, 0.4) 0%,
+      rgba(58, 36, 16, 0.4) 8%,
+      transparent 9%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.32) 0%,
+      rgba(255, 255, 255, 0) 45%,
+      rgba(0, 0, 0, 0.2) 100%
+    );
+  color: #1f2733;
+  font-size: 0.85rem;
+  font-weight: 700;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 10px 22px rgba(0, 0, 0, 0.32);
+  z-index: 1000;
+  opacity: 0.95;
 }

@@ -1,0 +1,46 @@
+/* Stacked fraction notation. Inline-aligned so it sits flush in prose. */
+.fraction {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  line-height: 1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.num,
+.den {
+  display: block;
+  padding: 0 0.15em;
+}
+
+.bar {
+  display: block;
+  width: 100%;
+  min-width: 0.85em;
+  border-top: 0.08em solid currentColor;
+  margin: 0.04em 0;
+}
+
+/* Sizes. Use ems so the fraction scales with the surrounding text. */
+.sm {
+  font-size: 0.75em;
+}
+.md {
+  font-size: 1em;
+}
+.lg {
+  font-size: 1.5em;
+}
+
+/* Tone — `default` inherits color from parent (the chalkboard warm
+   off-white in the workspace; the rail text in prompts). `inverse` is
+   the dark ink we use when the fraction sits inside a colored bar. */
+.default {
+  color: inherit;
+}
+.inverse {
+  color: #1f2733;
+}

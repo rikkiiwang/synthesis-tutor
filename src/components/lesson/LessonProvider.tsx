@@ -20,6 +20,7 @@ import {
   loadProgress,
   saveProgress,
 } from "@/lib/persistence/local-store";
+import { tagFor, type ConceptTag } from "@/lib/concepts";
 
 /** The lesson's overall outcome, derived from the engine + check machine. */
 export type LessonOutcome = "in-progress" | "passed" | "needs-review";
@@ -28,7 +29,18 @@ export type LessonOutcome = "in-progress" | "passed" | "needs-review";
 export interface LessonContextValue {
   currentStep: LessonStep;
   feedback: string | null;
+  /**
+   * Idle nudge — emitted when the student has been on the current step
+   * longer than ~1.5× `maxDurationSec`. Cleared on every step change.
+   */
+  nudge: string | null;
   complete: boolean;
+  /** Lifetime XP — +1 per correct answer + +1 per workspace satisfaction. */
+  xp: number;
+  /** Concept tag for the current step (per `src/lib/concepts.ts`). */
+  conceptTag: ConceptTag;
+  /** Set of concept tags the student has demonstrated mastery of so far. */
+  conceptsMastered: ConceptTag[];
   /**
    * Overall outcome. `passed` only when the check stage was cleared at the
    * 4/5 bar (or the lesson reached celebration directly); `needs-review` when
@@ -78,15 +90,49 @@ export function LessonProvider({ children }: { children: ReactNode }) {
   const [mode, setMode] = useState<LessonMode>(
     () => loadProgress()?.mode ?? "student",
   );
+  const [xp, setXp] = useState<number>(() => loadProgress()?.xp ?? 0);
+  const [nudge, setNudge] = useState<string | null>(null);
+  /**
+   * Concept-mastery tally. A concept is added the first time its tag is
+   * resolved on a *correct* graded answer. Used by the celebration card
+   * (Wave B preview) and any future per-concept mastery surface.
+   */
+  const [conceptsMastered, setConceptsMastered] = useState<ConceptTag[]>([]);
 
-  // Persist lesson progress on every nav / mode change.
+  // Persist lesson progress on every nav / mode / xp change.
   const navCountForPersist = engine.getState().history.length;
   useEffect(() => {
     saveProgress({
       currentStepId: engine.getState().currentStepId,
       mode,
+      xp,
     });
-  }, [navCountForPersist, mode, engine]);
+  }, [navCountForPersist, mode, xp, engine]);
+
+  // Idle nudge — fires once when the student has been on the current step
+  // longer than 1.5× the script's authored `maxDurationSec`. Reset on
+  // every lesson move. The message is stage-appropriate; the script
+  // already pegs reasonable per-step budgets.
+  useEffect(() => {
+    setNudge(null);
+    const step = engine.currentStep;
+    const maxSec = step.maxDurationSec ?? 0;
+    if (!maxSec) return;
+    const ms = Math.round(maxSec * 1500); // 1.5× in ms
+    const id = window.setTimeout(() => {
+      const stage = step.stage;
+      const message =
+        stage === "exploration"
+          ? "Try a different size block — what else could fit?"
+          : stage === "formal"
+            ? "Want a hint? It's okay to ask."
+            : stage === "check"
+              ? "Take your time. The blocks on the right can help you think."
+              : "Take your time on this one.";
+      setNudge(message);
+    }, ms);
+    return () => window.clearTimeout(id);
+  }, [navCountForPersist, engine]);
 
   const state = engine.getState();
 
@@ -114,6 +160,12 @@ export function LessonProvider({ children }: { children: ReactNode }) {
     // reflects the result.
   };
 
+  /** Add the current step's concept to the mastered set (idempotent). */
+  function registerConceptMastery(stepId: string): void {
+    const tag = tagFor(stepId);
+    setConceptsMastered((prev) => (prev.includes(tag) ? prev : [...prev, tag]));
+  }
+
   const checkOutcome = engine.getCheckMachine().finalOutcome;
   const outcome: LessonOutcome =
     checkOutcome === "checkFailed"
@@ -125,7 +177,11 @@ export function LessonProvider({ children }: { children: ReactNode }) {
   const value: LessonContextValue = {
     currentStep: engine.currentStep,
     feedback: state.feedback,
+    nudge,
     complete: state.complete,
+    xp,
+    conceptTag: tagFor(engine.currentStep.id),
+    conceptsMastered,
     outcome,
     currentChapter: engine.currentChapter,
     completedChapters: engine.completedChapters,
@@ -137,15 +193,23 @@ export function LessonProvider({ children }: { children: ReactNode }) {
     submitAnswer: (answer) => {
       const step = engine.currentStep;
       const result = engine.submitAnswer(answer);
-      // Tally check-stage answers so the 4/5 pass bar and remediation work.
       if (result && step.stage === "check") {
         engine.getCheckMachine().recordResult(step.id, result.correct);
         resolveCheckIfStageEnded(step.stage);
       }
+      if (result?.correct && result?.graded !== false) {
+        setXp((v) => v + 1);
+        registerConceptMastery(step.id);
+      }
       forceRender();
     },
     confirmWorkspaceStep: () => {
-      engine.confirmWorkspaceStep();
+      const step = engine.currentStep;
+      const advanced = engine.confirmWorkspaceStep();
+      if (advanced) {
+        setXp((v) => v + 1);
+        registerConceptMastery(step.id);
+      }
       forceRender();
     },
     submitCheckWorkspace: () => {
@@ -154,6 +218,10 @@ export function LessonProvider({ children }: { children: ReactNode }) {
       if (result && step.stage === "check") {
         engine.getCheckMachine().recordResult(step.id, result.correct);
         resolveCheckIfStageEnded(step.stage);
+      }
+      if (result?.correct) {
+        setXp((v) => v + 1);
+        registerConceptMastery(step.id);
       }
       forceRender();
     },

@@ -12,13 +12,16 @@ test.describe("check_q4 — iPad landscape end-to-end", () => {
   }) => {
     await page.goto("/");
 
-    // Switch the rail to admin mode and jump to the check chapter.
+    // Switch the rail to admin mode and jump to the check chapter. Each
+    // chapter cross pops a tap-to-continue StageCard; dismiss it.
     await page.getByTestId("mode-toggle").click();
     await page.getByTestId("chapter-check").click();
+    await page.getByTestId("stage-card").click();
 
-    // check_q1: numeric input expects 3.
-    await page.getByLabel("Numeric answer").fill("3");
-    await page.getByRole("button", { name: "Submit" }).click();
+    // check_q1: numeric input via the on-rail NumberPad (replaces the
+    // native input — no iOS keyboard).
+    await page.getByTestId("numpad-key-3").click();
+    await page.getByTestId("numpad-key-ok").click();
 
     // check_q2: multi-choice — submit empty (any submission advances).
     await page.getByRole("button", { name: "Submit" }).click();
@@ -44,10 +47,14 @@ test.describe("check_q4 — iPad landscape end-to-end", () => {
 
     await page.getByTestId("workspace-submit").click();
 
-    // check_q5: fraction equivalent to 5/6. Enter 10/12 (correct).
-    await page.getByLabel("Numerator").fill("10");
-    await page.getByLabel("Denominator").fill("12");
-    await page.getByRole("button", { name: "Submit" }).click();
+    // check_q5: fraction equivalent to 5/6. Enter 10/12 via the NumberPad
+    // (numerator field is active by default; tap denominator to switch).
+    await page.getByTestId("numpad-key-1").click();
+    await page.getByTestId("numpad-key-0").click();
+    await page.getByTestId("numpad-den").click();
+    await page.getByTestId("numpad-key-1").click();
+    await page.getByTestId("numpad-key-2").click();
+    await page.getByTestId("numpad-key-ok").click();
 
     // q1 correct + q3 correct + q4 correct + q5 correct = 4/5 → celebration.
     // If check_q4's correct workspace state were not actually scored, the

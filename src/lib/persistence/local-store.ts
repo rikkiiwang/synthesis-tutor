@@ -18,6 +18,11 @@ export interface StoredProfile {
 export interface StoredProgress {
   currentStepId: string;
   mode: "student" | "admin";
+  /**
+   * Lifetime XP. Increments per correct answer + per workspace satisfaction.
+   * Optional for backward compatibility with older saved progress.
+   */
+  xp?: number;
 }
 
 function safeStorage(): Storage | null {

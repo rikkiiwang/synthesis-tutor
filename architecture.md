@@ -354,3 +354,6 @@ The one-week prototype should include a short complete lesson:
 
 - What should the student profile display beyond name, avatar, and current lesson?
 - How much of the AI helper conversation should be preserved in local state during the lesson?
+- How is workspace state persisted across reloads, and what is shown on resume?
+- What is the canonical list of concept tags for this lesson? (Tentative: `whole_partitioning`, `fraction_naming`, `equivalence_concrete`, `equivalence_pattern`, `equivalence_numeric`, `equivalence_reasoning`, `equivalence_open` — see `src/lib/concepts.ts`.)
+- What is the hint escalation policy when the AI helper is asked for help repeatedly? (Implemented: L1 open question → L2 tool pointer → L3 near-answer, resets per step.)

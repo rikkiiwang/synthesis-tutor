@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useLesson } from "./LessonProvider";
+import { NumberPad } from "./NumberPad";
+import { renderPromptText } from "../Fraction";
 import styles from "./ScriptedTutor.module.css";
 
 /**
@@ -10,7 +12,7 @@ import styles from "./ScriptedTutor.module.css";
  * message, all driven by the lesson engine via `useLesson()`.
  */
 export function ScriptedTutor() {
-  const { currentStep, feedback } = useLesson();
+  const { currentStep, feedback, nudge } = useLesson();
 
   return (
     <section
@@ -19,7 +21,7 @@ export function ScriptedTutor() {
       aria-label="Scripted tutor"
     >
       <div className={styles.prompt} data-testid="tutor-prompt">
-        {currentStep.prompt}
+        {renderPromptText(currentStep.prompt)}
       </div>
       <div
         className={styles.choiceButtons}
@@ -31,6 +33,15 @@ export function ScriptedTutor() {
       <div className={styles.feedback} data-testid="feedback-message">
         {feedback ?? ""}
       </div>
+      {nudge ? (
+        <div
+          className={styles.nudge}
+          data-testid="idle-nudge"
+          aria-live="polite"
+        >
+          {nudge}
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -132,78 +143,29 @@ function MultiChoiceControl({
   );
 }
 
-function NumericControl({ placeholder }: { placeholder?: string }) {
+function NumericControl({ placeholder: _placeholder }: { placeholder?: string }) {
   const { submitAnswer } = useLesson();
-  const [value, setValue] = useState("");
-
-  const submit = () => {
-    const parsed = Number(value);
-    if (Number.isFinite(parsed) && value.trim() !== "") {
-      submitAnswer({ kind: "numeric", value: parsed });
-    }
-  };
-
   return (
-    <div className={styles.inputRow}>
-      <input
-        className={styles.input}
-        type="number"
-        inputMode="numeric"
-        aria-label="Numeric answer"
-        placeholder={placeholder ?? "Your answer"}
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-      />
-      <button type="button" className={styles.submit} onClick={submit}>
-        Submit
-      </button>
-    </div>
+    <NumberPad
+      mode="numeric"
+      onSubmit={((value: number) =>
+        submitAnswer({ kind: "numeric", value })) as (value: number) => void}
+    />
   );
 }
 
-function FractionControl({ placeholder }: { placeholder?: string }) {
+function FractionControl({ placeholder: _placeholder }: { placeholder?: string }) {
   const { submitAnswer } = useLesson();
-  const [numerator, setNumerator] = useState("");
-  const [denominator, setDenominator] = useState("");
-
-  const submit = () => {
-    const n = Number(numerator);
-    const d = Number(denominator);
-    if (
-      Number.isFinite(n) &&
-      Number.isFinite(d) &&
-      numerator.trim() !== "" &&
-      denominator.trim() !== ""
-    ) {
-      submitAnswer({ kind: "fraction", numerator: n, denominator: d });
-    }
-  };
-
   return (
-    <div className={styles.inputRow}>
-      <input
-        className={styles.fractionInput}
-        type="number"
-        inputMode="numeric"
-        aria-label="Numerator"
-        placeholder={placeholder ? placeholder.split("/")[0]?.trim() : "top"}
-        value={numerator}
-        onChange={(e) => setNumerator(e.target.value)}
-      />
-      <span className={styles.fractionSlash}>/</span>
-      <input
-        className={styles.fractionInput}
-        type="number"
-        inputMode="numeric"
-        aria-label="Denominator"
-        placeholder="bottom"
-        value={denominator}
-        onChange={(e) => setDenominator(e.target.value)}
-      />
-      <button type="button" className={styles.submit} onClick={submit}>
-        Submit
-      </button>
-    </div>
+    <NumberPad
+      mode="fraction"
+      onSubmit={((n: number, d: number) =>
+        submitAnswer({
+          kind: "fraction",
+          numerator: n,
+          denominator: d,
+        })) as (n: number, d: number) => void}
+    />
   );
 }
 
@@ -228,9 +190,21 @@ function WorkspacePlaceholder() {
   const interaction = currentStep.interaction;
   const isCheckWorkspace = currentStep.stage === "check";
 
+  // Surface a small gentle nudge while the workspace isn't yet satisfied
+  // so the disabled state is explained, not just dimmed.
+  const hint = !workspaceSatisfied ? (
+    <p className={styles.workspaceHint} aria-live="polite">
+      The button lights up when the blocks match the goal.
+    </p>
+  ) : null;
+
   return (
     <div className={styles.workspaceNote} data-testid="workspace-pending">
-      <p>Arrange the fraction blocks in the workspace to continue.</p>
+      <p>
+        Build it with the blocks on the right. This button turns on when
+        it&rsquo;s ready.
+      </p>
+      {hint}
 
       {interaction.kind === "workspace_only" && isCheckWorkspace && (
         <button

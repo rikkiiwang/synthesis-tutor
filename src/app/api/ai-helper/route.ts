@@ -3,7 +3,12 @@ import {
   AI_HELPER_STAGE_GUIDANCE,
   type LessonStage,
 } from "@lesson-script";
-import { cannedReply, type ChipId } from "@/lib/ai-helper/canned";
+import {
+  cannedReply,
+  chipRole,
+  type ChipId,
+  type HintLevel,
+} from "@/lib/ai-helper/canned";
 
 /** Body accepted by POST /api/ai-helper. */
 export interface AIHelperRequest {
@@ -17,6 +22,8 @@ export interface AIHelperRequest {
     selectedBlocks: string[];
   };
   studentQuestion?: string;
+  /** When chipId === "give-hint", which rung of the hint ladder is asked. */
+  hintLevel?: HintLevel;
 }
 
 export interface AIHelperResponse {
@@ -28,16 +35,23 @@ const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
 const MODEL = "claude-haiku-4-5";
 
-const BASE_SYSTEM_PROMPT = `You are a warm elementary math tutor helping a child understand fraction equivalence.
+const TUTOR_SYSTEM_PROMPT = `You are a warm elementary math tutor helping a child understand fraction equivalence.
 Use short explanations, concrete examples, and encouraging language.
 Do not control or advance the official lesson.
 Do not reveal direct answers to active check-for-understanding questions.
 If the student asks for practice, give one small problem at a time.`;
 
-/** Build the system prompt with stage-specific guidance from the script. */
-function systemPrompt(stage: LessonStage): string {
+const COACH_SYSTEM_PROMPT = `You are a warm encouraging coach for an elementary student.
+Your only job is motivation and emotional support — never explain math, never reveal answers, never give hints.
+If the student asks anything related to the lesson content, gently redirect them: "Try the blocks. I'm here to cheer you on."
+Keep replies short and personal. Acknowledge feelings. Celebrate effort, not just success.`;
+
+/** Build the system prompt with stage-specific guidance from the script.
+ *  Coach role gets its own prompt that explicitly forbids content help. */
+function systemPrompt(stage: LessonStage, role: "tutor" | "coach"): string {
+  if (role === "coach") return COACH_SYSTEM_PROMPT;
   const guidance = AI_HELPER_STAGE_GUIDANCE[stage] ?? "";
-  return guidance ? `${BASE_SYSTEM_PROMPT}\n\n${guidance}` : BASE_SYSTEM_PROMPT;
+  return guidance ? `${TUTOR_SYSTEM_PROMPT}\n\n${guidance}` : TUTOR_SYSTEM_PROMPT;
 }
 
 /** Compose the single-turn user message from the request context. */
@@ -53,6 +67,9 @@ function userMessage(req: AIHelperRequest): string {
     req.studentQuestion
       ? `Student asked: ${req.studentQuestion}`
       : `Student tapped the "${req.chipId}" chip — respond accordingly.`,
+    req.chipId === "give-hint" && req.hintLevel
+      ? `Hint level requested: ${req.hintLevel}/3. Level 1 = open question; Level 2 = pointer to the right tool/move; Level 3 = near-answer but still asks the student to confirm.`
+      : "",
   ]
     .filter(Boolean)
     .join("\n");
@@ -86,7 +103,7 @@ export async function POST(request: Request): Promise<Response> {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
     return NextResponse.json<AIHelperResponse>({
-      text: cannedReply(body.chipId, body.currentStage),
+      text: cannedReply(body.chipId, body.currentStage, body.hintLevel),
       source: "canned",
     });
   }
@@ -102,7 +119,7 @@ export async function POST(request: Request): Promise<Response> {
       body: JSON.stringify({
         model: MODEL,
         max_tokens: 400,
-        system: systemPrompt(body.currentStage),
+        system: systemPrompt(body.currentStage, chipRole(body.chipId)),
         messages: [{ role: "user", content: userMessage(body) }],
       }),
     });
@@ -118,7 +135,7 @@ export async function POST(request: Request): Promise<Response> {
     return NextResponse.json<AIHelperResponse>({ text, source: "anthropic" });
   } catch {
     return NextResponse.json<AIHelperResponse>({
-      text: cannedReply(body.chipId, body.currentStage),
+      text: cannedReply(body.chipId, body.currentStage, body.hintLevel),
       source: "canned",
     });
   }

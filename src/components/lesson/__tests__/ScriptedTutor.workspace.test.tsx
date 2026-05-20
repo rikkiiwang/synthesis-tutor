@@ -81,11 +81,10 @@ describe("ScriptedTutor + FractionWorld — workspace flows", () => {
     renderApp();
     fireEvent.click(screen.getByTestId("admin"));
     fireEvent.click(screen.getByTestId("go-check"));
-    // Walk check_q1..q3 quickly so the engine reaches check_q4.
-    fireEvent.change(screen.getByLabelText("Numeric answer"), {
-      target: { value: "0" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+    // Walk check_q1..q3 quickly so the engine reaches check_q4. The numeric
+    // step is now driven by the NumberPad (no native input).
+    fireEvent.click(screen.getByTestId("numpad-key-0"));
+    fireEvent.click(screen.getByTestId("numpad-key-ok"));
     // check_q2 multi_choice — submit empty for wrong-but-advance behavior.
     fireEvent.click(screen.getByRole("button", { name: "Submit" }));
     // check_q3 true/false — pick either.

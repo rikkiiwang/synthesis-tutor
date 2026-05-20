@@ -34,6 +34,19 @@
   cursor: not-allowed;
 }
 
+/* Coach affordance — same chip shape but warmer-toned so the role is
+   visually distinguishable from the tutor (instructional) chips. */
+.coachLabel {
+  margin-top: 0.4rem;
+  color: #e6b8a3;
+}
+
+.coachChip {
+  background: rgba(231, 145, 113, 0.18);
+  border-color: rgba(231, 145, 113, 0.45);
+  color: #f3d6c7;
+}
+
 .messages {
   list-style: none;
   display: flex;

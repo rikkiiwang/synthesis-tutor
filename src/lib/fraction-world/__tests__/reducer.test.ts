@@ -32,6 +32,58 @@ describe("workspaceReducer — placement", () => {
   });
 });
 
+describe("workspaceReducer — drag positioning", () => {
+  it("records x on the placed stage block when supplied", () => {
+    let s = emptyWorkspace();
+    s = workspaceReducer(s, {
+      type: "place_in_stage",
+      blockType: HALF,
+      x: 0.3,
+    });
+    expect(s.blocks[0].x).toBeCloseTo(0.3);
+  });
+
+  it("place_in_stage without x leaves x undefined (left-flush fallback)", () => {
+    let s = emptyWorkspace();
+    s = workspaceReducer(s, { type: "place_in_stage", blockType: HALF });
+    expect(s.blocks[0].x).toBeUndefined();
+  });
+
+  it("move_in_stage repositions an existing stage block", () => {
+    let s = emptyWorkspace();
+    s = workspaceReducer(s, {
+      type: "place_in_stage",
+      blockType: HALF,
+      x: 0.1,
+    });
+    const id = s.blocks[0].id;
+    s = workspaceReducer(s, {
+      type: "move_in_stage",
+      blockId: id,
+      x: 0.42,
+      row: 0,
+    });
+    expect(s.blocks[0].x).toBeCloseTo(0.42);
+  });
+
+  it("move_in_stage is a no-op for blocks not in the stage", () => {
+    let s = emptyWorkspace();
+    s = workspaceReducer(s, {
+      type: "place_in_comparison",
+      blockType: HALF,
+      lane: "a",
+    });
+    const id = s.blocks[0].id;
+    s = workspaceReducer(s, {
+      type: "move_in_stage",
+      blockId: id,
+      x: 0.5,
+      row: 0,
+    });
+    expect(s.blocks[0].x).toBeUndefined();
+  });
+});
+
 describe("workspaceReducer — split", () => {
   it("splits a selected 1/2 into two 1/4 blocks in place", () => {
     let s = emptyWorkspace();
@@ -42,6 +94,26 @@ describe("workspaceReducer — split", () => {
     expect(s.blocks.every((b) => b.denominator === 4 && b.zone === "stage")).toBe(
       true,
     );
+  });
+
+  it("places split children flush at the parent's row + position", () => {
+    let s = emptyWorkspace();
+    s = workspaceReducer(s, {
+      type: "place_in_stage",
+      blockType: HALF,
+      x: 0.25,
+      row: 1,
+    });
+    s = workspaceReducer(s, { type: "select", blockId: s.blocks[0].id });
+    s = workspaceReducer(s, { type: "split" });
+    expect(s.blocks).toHaveLength(2);
+    const [c1, c2] = s.blocks;
+    // Both on parent's row.
+    expect(c1.row).toBe(1);
+    expect(c2.row).toBe(1);
+    // child[0] at parent's x; child[1] flush to its right (parent half-width).
+    expect(c1.x).toBeCloseTo(0.25);
+    expect(c2.x).toBeCloseTo(0.5); // 0.25 + 1/4
   });
 });
 
@@ -55,6 +127,28 @@ describe("workspaceReducer — combine", () => {
     s = workspaceReducer(s, { type: "combine" });
     expect(s.blocks).toHaveLength(1);
     expect(s.blocks[0]).toMatchObject({ numerator: 1, denominator: 2 });
+  });
+
+  it("combined block inherits the leftmost parent's x and shared row", () => {
+    let s = emptyWorkspace();
+    s = workspaceReducer(s, {
+      type: "place_in_stage",
+      blockType: QUARTER,
+      x: 0.25,
+      row: 1,
+    });
+    s = workspaceReducer(s, {
+      type: "place_in_stage",
+      blockType: QUARTER,
+      x: 0.5,
+      row: 1,
+    });
+    s = workspaceReducer(s, { type: "select", blockId: s.blocks[0].id });
+    s = workspaceReducer(s, { type: "select", blockId: s.blocks[1].id });
+    s = workspaceReducer(s, { type: "combine" });
+    expect(s.blocks).toHaveLength(1);
+    expect(s.blocks[0].x).toBeCloseTo(0.25);
+    expect(s.blocks[0].row).toBe(1);
   });
 
   it("is a no-op when the two selected blocks are in different zones", () => {
@@ -80,6 +174,64 @@ describe("workspaceReducer — combine", () => {
     s = workspaceReducer(s, { type: "select", blockId: s.blocks[1].id });
     s = workspaceReducer(s, { type: "combine" });
     expect(s.blocks).toHaveLength(2);
+  });
+
+  it("is a no-op when positioned stage blocks live on different rows", () => {
+    let s = emptyWorkspace();
+    s = workspaceReducer(s, {
+      type: "place_in_stage",
+      blockType: QUARTER,
+      x: 0,
+      row: 0,
+    });
+    s = workspaceReducer(s, {
+      type: "place_in_stage",
+      blockType: QUARTER,
+      x: 0,
+      row: 1,
+    });
+    s = workspaceReducer(s, { type: "select", blockId: s.blocks[0].id });
+    s = workspaceReducer(s, { type: "select", blockId: s.blocks[1].id });
+    s = workspaceReducer(s, { type: "combine" });
+    expect(s.blocks).toHaveLength(2);
+  });
+
+  it("is a no-op when positioned stage blocks are not adjacent", () => {
+    let s = emptyWorkspace();
+    s = workspaceReducer(s, {
+      type: "place_in_stage",
+      blockType: QUARTER,
+      x: 0,
+      row: 0,
+    });
+    s = workspaceReducer(s, {
+      type: "place_in_stage",
+      blockType: QUARTER,
+      x: 0.6, // not flush against the first
+      row: 0,
+    });
+    s = workspaceReducer(s, { type: "select", blockId: s.blocks[0].id });
+    s = workspaceReducer(s, { type: "select", blockId: s.blocks[1].id });
+    s = workspaceReducer(s, { type: "combine" });
+    expect(s.blocks).toHaveLength(2);
+  });
+});
+
+describe("workspaceReducer — undo", () => {
+  it("removes the most-recently-placed block", () => {
+    let s = emptyWorkspace();
+    s = workspaceReducer(s, { type: "place_in_stage", blockType: HALF });
+    s = workspaceReducer(s, { type: "place_in_stage", blockType: QUARTER });
+    expect(s.blocks).toHaveLength(2);
+    s = workspaceReducer(s, { type: "undo" });
+    expect(s.blocks).toHaveLength(1);
+    expect(s.blocks[0].denominator).toBe(2);
+  });
+
+  it("is a no-op on an empty workspace", () => {
+    let s = emptyWorkspace();
+    s = workspaceReducer(s, { type: "undo" });
+    expect(s.blocks).toHaveLength(0);
   });
 });
 

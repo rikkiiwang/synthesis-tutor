@@ -8,12 +8,15 @@ import type { WorkspaceExpectation } from "@lesson-script";
 import {
   type WorkspaceState,
   type BlockZone,
+  type FractionBlock,
+  type Fraction,
   reduce,
   blockValue,
   zoneSum,
   laneSum,
   fractionsEqual,
   parseFraction,
+  addFractions,
 } from "./model";
 
 /** Multiset key for a block / required-block, by reduced fraction. */
@@ -54,12 +57,21 @@ export function isWorkspaceSatisfied(
     }
   }
 
-  // mustEqualFraction — the zone sum equals the target fraction.
+  // mustEqualFraction — the zone sum equals the target fraction, OR (for
+  // the stage zone) any single row's blocks sum to the target. The "any
+  // row" branch is what lets an explore step's "build a whole bar in 3
+  // different ways" prompt actually be satisfiable — without it, three
+  // wholes laid out on three rows fail validation because the zone sum is
+  // 3, not 1. The comparison zone keeps strict zone-sum semantics: lanes
+  // model equivalence proofs, not multi-row exploration.
   if (expected.mustEqualFraction) {
     checkedSomething = true;
     const target = parseFraction(expected.mustEqualFraction);
     if (!target) return false;
-    if (!fractionsEqual(zoneSum(state.blocks, zone), target)) return false;
+    const zoneMatches = fractionsEqual(zoneSum(state.blocks, zone), target);
+    const anyRowMatches =
+      zone === "stage" && anyStageRowEquals(inZone, target);
+    if (!zoneMatches && !anyRowMatches) return false;
   }
 
   // Comparison zone — both lanes must be a non-empty, equal proof.
@@ -72,4 +84,28 @@ export function isWorkspaceSatisfied(
   }
 
   return checkedSomething;
+}
+
+/**
+ * True if any non-empty row of stage blocks sums exactly to `target`.
+ * Unpositioned blocks (no `row` set) fold into row 0, matching the
+ * collision-detector's convention in `FractionWorld.tsx`.
+ */
+function anyStageRowEquals(
+  stageBlocks: FractionBlock[],
+  target: Fraction,
+): boolean {
+  const byRow = new Map<number, FractionBlock[]>();
+  for (const b of stageBlocks) {
+    const r = b.row ?? 0;
+    const arr = byRow.get(r) ?? [];
+    arr.push(b);
+    byRow.set(r, arr);
+  }
+  for (const blocks of byRow.values()) {
+    if (blocks.length === 0) continue;
+    const sum = addFractions(blocks.map(blockValue));
+    if (fractionsEqual(sum, target)) return true;
+  }
+  return false;
 }

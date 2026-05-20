@@ -53,17 +53,22 @@ describe("ScriptedTutor — choice rendering", () => {
 });
 
 describe("ScriptedTutor — numeric rendering", () => {
-  it("renders a numeric field for a numeric step and advances on submit", () => {
+  it("renders the NumberPad for a numeric step and advances on OK", () => {
     renderTutor();
     fireEvent.click(screen.getByTestId("set-admin"));
     fireEvent.click(screen.getByTestId("go-check"));
-    // check_q1 is numeric_input.
-    expect(screen.getByTestId("tutor-prompt").textContent).toContain("1/3");
-    const input = screen.getByLabelText("Numeric answer");
-    fireEvent.change(input, { target: { value: "3" } });
-    fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+    // check_q1 is numeric_input. Fractions in the prompt now render as
+    // stacked <Fraction>, so probe by the aria-label rather than text.
+    expect(
+      screen.getByTestId("tutor-prompt").querySelector('[aria-label="1 over 3"]'),
+    ).not.toBeNull();
+    expect(screen.getByTestId("number-pad")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("numpad-key-3"));
+    fireEvent.click(screen.getByTestId("numpad-key-ok"));
     // check_q1 -> check_q2 (multi_choice).
-    expect(screen.getByTestId("tutor-prompt").textContent).toContain("2/3");
+    expect(
+      screen.getByTestId("tutor-prompt").querySelector('[aria-label="2 over 3"]'),
+    ).not.toBeNull();
   });
 });
 

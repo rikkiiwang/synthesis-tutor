@@ -29,13 +29,24 @@
   cursor: pointer;
 }
 
-.choice:hover {
+.choice:hover:not(:disabled) {
   border-color: #5b6f86;
 }
 
 .choiceSelected {
   background: #2f6e5f;
   border-color: #3a8a76;
+}
+
+/* Disabled affordance — visible enough that students don't think the
+   button is broken. Same treatment for .submit and .choice so the
+   "you can't act here yet" signal is consistent. */
+.choice:disabled,
+.submit:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  filter: grayscale(0.4);
+  box-shadow: none;
 }
 
 .submit {
@@ -48,6 +59,11 @@
   color: #1f2733;
   font-weight: 700;
   cursor: pointer;
+  transition: opacity 160ms ease, filter 160ms ease, transform 80ms ease;
+}
+
+.submit:hover:not(:disabled) {
+  transform: translateY(-1px);
 }
 
 .inputRow {
@@ -89,10 +105,46 @@
   color: #f0c987;
 }
 
+/* Idle nudge — appears under the feedback when the student lingers
+   longer than 1.5× maxDurationSec on a step. Quiet by design: it's a
+   gentle prompt, not a correction. */
+.nudge {
+  margin-top: -0.2rem;
+  padding: 0.55rem 0.7rem;
+  border-left: 3px solid #f0a64e;
+  border-radius: 0.25rem;
+  background: rgba(240, 166, 78, 0.08);
+  color: #f4ecd6;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  animation: nudgeIn 360ms ease-out 1;
+}
+
+@keyframes nudgeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .workspaceNote {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
   padding: 0.8rem;
   border: 1px dashed #3a4858;
   border-radius: 0.6rem;
   font-size: 0.9rem;
   color: #8b97a6;
+}
+
+.workspaceHint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #f0a64e;
+  opacity: 0.85;
 }

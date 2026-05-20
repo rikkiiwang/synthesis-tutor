@@ -6,6 +6,7 @@ import { TutorRail } from "./TutorRail";
 import { FractionWorld } from "./FractionWorld";
 import { LessonProvider } from "./lesson/LessonProvider";
 import { Onboarding } from "./onboarding/Onboarding";
+import { ResumeModal } from "./lesson/ResumeModal";
 import { loadProfile, type StoredProfile } from "@/lib/persistence/local-store";
 
 /**
@@ -36,6 +37,7 @@ export function AppShell() {
         <TutorRail />
         <FractionWorld />
       </div>
+      <ResumeModal />
     </LessonProvider>
   );
 }

@@ -5,6 +5,8 @@ import styles from "./TutorRail.module.css";
 import { ChapterNavigator } from "./lesson/ChapterNavigator";
 import { ScriptedTutor } from "./lesson/ScriptedTutor";
 import { AIHelper } from "./lesson/AIHelper";
+import { StageCard } from "./lesson/StageCard";
+import { useLesson } from "./lesson/LessonProvider";
 import { clearAll, loadProfile } from "@/lib/persistence/local-store";
 
 /**
@@ -19,6 +21,7 @@ export function TutorRail() {
   useEffect(() => {
     setProfile(loadProfile());
   }, []);
+  const { xp } = useLesson();
 
   const startOver = () => {
     clearAll();
@@ -39,7 +42,7 @@ export function TutorRail() {
         <button
           type="button"
           className={styles.iconButton}
-          aria-label="Start over"
+          aria-label="Start the lesson over"
           data-testid="start-over"
           title="Start over"
           onClick={startOver}
@@ -54,6 +57,15 @@ export function TutorRail() {
             {profile?.name ?? "Friend"}
           </span>
         </div>
+        <div
+          className={styles.xp}
+          data-testid="xp-counter"
+          aria-label={`${xp} stars earned`}
+          title="Stars earned"
+        >
+          <span aria-hidden="true">★</span>
+          <span className={styles.xpValue}>{xp}</span>
+        </div>
         <button type="button" className={styles.iconButton} aria-label="Pause lesson">
           ‖
         </button>
@@ -64,6 +76,8 @@ export function TutorRail() {
       <ScriptedTutor />
 
       <AIHelper />
+
+      <StageCard />
     </aside>
   );
 }
