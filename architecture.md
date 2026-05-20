@@ -16,16 +16,17 @@ The prototype should feel like a guided mathematical playground: the tutor narra
 
 ## Recommended Tech Stack
 
-- **Framework:** Next.js
-- **Language:** TypeScript
-- **UI:** React
-- **Styling:** CSS modules, plain CSS, or Tailwind
-- **AI:** OpenAI Responses API through a server-side Next.js API route
-- **Lesson content:** TypeScript or JSON script definitions
-- **Manipulative rendering:** SVG or HTML/CSS fraction blocks
-- **Animation:** CSS transitions first; Framer Motion optional for split/combine polish
+- **Framework:** Next.js 15 (App Router)
+- **Language:** TypeScript (ES2020 target so `BigInt` literals work in the rational helpers)
+- **UI:** React 19
+- **Styling:** CSS modules + plain CSS
+- **AI (runtime):** Anthropic Messages API (`claude-haiku-4-5`) through a server-side Next.js API route (`/api/ai-helper`)
+- **Audio (build-time):** ElevenLabs Text-to-Speech for tutor read-aloud + ElevenLabs Sound Generation for workspace SFX; produced offline by `npm run generate-audio` and shipped as static mp3s in `public/audio/`. The runtime never sees the ElevenLabs key.
+- **Lesson content:** A single TypeScript module (`lesson-script.ts`) at the repo root
+- **Manipulative rendering:** HTML / CSS bars (no SVG) — Stage uses absolute positioning for x/row, lanes use flex layout
+- **Animation:** CSS transitions only (no Framer Motion)
 
-Next.js is recommended because the app needs both a browser UI and a secure server-side place to call the OpenAI API without exposing the API key.
+Next.js is the chosen framework because the app needs both a browser UI and a server-side place to proxy the Anthropic API without exposing the key. ElevenLabs is kept entirely offline — running `npm run generate-audio` produces mp3s that ship statically, so no second secret needs to live on the server.
 
 ## High-Level Architecture
 
@@ -38,11 +39,17 @@ flowchart LR
   Engine --> Rail
 
   Rail --> Helper["AI Helper UI"]
-  Helper --> APIRoute["Next.js API Route"]
-  APIRoute --> OpenAI["OpenAI Responses API"]
+  Helper --> APIRoute["/api/ai-helper"]
+  APIRoute --> Anthropic["Anthropic Messages API"]
+
+  Rail --> Audio["Tutor Audio (mp3)"]
+  Audio --> StaticMp3["public/audio/*.mp3"]
+  GenScript["npm run generate-audio"] -.->|build time| StaticMp3
+  GenScript -.-> ElevenLabs["ElevenLabs TTS + SFX"]
 
   Engine --> Context["Lesson + Workspace Context"]
   Context --> Helper
+  Context --> Audio
 ```
 
 The scripted lesson engine is the source of truth for lesson progression. The AI helper can explain, hint, and generate practice, but it does not decide whether the student passes a lesson step.
@@ -118,30 +125,49 @@ It contains:
 ## Component Model
 
 ```text
-AppShell
-  TutorRail
+AppShell                            iPad-landscape split; Onboarding gates the lesson
+  Onboarding                        First-visit name + avatar capture (localStorage)
+  ResumeModal                       "Welcome back, NAME!" on return visits
+  TutorRail                         Left pane, narrow, dark
     TopBar
-      CloseButton
-      StudentProfile
+      StartOverButton (×)           clearAll() + reload
+      StudentProfile                avatar + name + XP counter
       PauseButton
     ChapterNavigator
+      LessonTitle                   triple-tap → admin
+      ProgressRibbon                tappable dots; expands the chapter menu
+      ChapterTitle + Counter        "Chapter N of 6 ▾" toggle
+      ChapterMenu                   collapsed by default
+      PresenterToggle               discreet gear; admin in / out
     ScriptedTutor
+      PromptHeader                  counter pill "Step N of 5" + voice 🔊 / 🔇
       Prompt
-      ChoiceButtons
+      InteractionControls           choice / multi-choice / numeric / fraction /
+                                    workspace / celebration-choice
       FeedbackMessage
+      IdleNudge                     fires after ~1.5× maxDurationSec
     AIHelper
-      PromptChips
+      ChapterMemoryBanner           "Earlier this lesson…" carry-over
+      StageChipSet                  stage-aware chips (incl. hint escalation)
+      FreeTextInput
       MessageList
-      Input
+    StageCard                       chapter-transition overlay (tap-to-continue)
+    RetakeCheckCard                 "Almost there!" on a failing check stage
+    CheckFeedbackCard               brief ✓ / ✘ between check questions
 
-  FractionWorld
-    BoardBackground
-    FractionStage
-    WholeReference
-    FractionBlocks
-    InteractionControls
-    FeedbackAnimation
+  FractionWorld                     Right pane, large
+    BoardBackground                 chalkboard with ruled lines + chalk-dust
+    LockBadge                       "Answer in the panel on the left" (when locked)
+    Tray                            fraction-wall layout, three rows
+    ActionsRow                      Split / Combine / Undo / Reset (per-step gated)
+    Stage                           multi-row absolute layout, collision-aware
+    ComparisonZone
+      LaneA + LaneB                 flex layout, equivalence-proof semantics
 ```
+
+`NumberPad` is the on-rail 3×4 keypad used for `numeric_input` and
+`fraction_input` steps — it replaces the iOS soft keyboard so the
+workspace isn't covered on iPad.
 
 ## Lesson Engine
 
@@ -217,9 +243,8 @@ type LessonChapter = {
 
 ## Fraction World State
 
-The fraction world should represent blocks as structured data rather than hard-coded DOM state.
-
-Example:
+Blocks are structured data; rendering reads from the reducer's state. The
+shipped shape:
 
 ```ts
 type FractionBlock = {
@@ -228,22 +253,45 @@ type FractionBlock = {
   denominator: number;
   label: string;
   selected: boolean;
-  position: "tray" | "stage" | "comparison";
+  zone: "tray" | "stage" | "comparison";
+  lane?: "a" | "b";   // when zone === "comparison"
+  x?: number;          // 0..1, fraction of the Stage width — when on Stage
+  row?: number;        // integer row index — when on Stage
 };
 
 type WorkspaceState = {
   blocks: FractionBlock[];
   selectedBlockIds: string[];
-  targetFraction?: string;
-  locked: boolean;
 };
 ```
 
-For the first prototype, use guided tap/select/action interactions as the baseline. A student can tap a fraction block to select it, then use scripted action buttons such as Split, Combine, or Compare. This keeps the iPad interaction reliable while preserving the feeling of direct manipulation through animation and visual feedback.
+The validator is in `src/lib/fraction-world/validator.ts` — it gates on
+`expectedWorkspaceState` which carries a `requiredBlocks` multiset, an
+optional `mustEqualFraction` target, and a `zone` ("stage" or
+"comparison"). For the comparison zone the validator additionally
+requires both lanes to be non-empty and exactly equal (a genuine
+equivalence proof). For the stage zone the validator accepts any single
+row summing to the target — that's what lets the
+"build 1 whole 3 different ways" exploration step actually be
+satisfiable.
 
-Drag-and-drop can be added as a stretch interaction where it directly improves the fraction block experience, such as dragging selected blocks into a comparison zone. Free drawing is out of scope for v1.
+Interaction model:
+- **Drag** (Pointer Events with `touch-action: none` so it works on iPad
+  Safari). Drag from the tray to a zone. Dropping in the Stage records
+  the x offset and a row index (snap to LCM grid, collision-resolved
+  against existing bars). Lanes ignore x — equivalence proofs are
+  flush-left.
+- **Tap-then-tap.** Tap a tray block to "arm" it, tap a zone (or the
+  accessible "Place here" button) to drop it. Kept for keyboard
+  / reduced-motion users and as the path the unit tests exercise.
+- **Selection.** Placed bars are tap-to-select; Split / Combine / Reset
+  act on the selection.
 
-Some lesson steps may require structured input beyond buttons. Once the full script is written, the tutor rail can support numeric or short text input for specific prompts.
+Free drawing is out of scope.
+
+Some lesson steps need structured numeric input. The on-rail `NumberPad`
+component provides a 3×4 keypad in numeric or fraction mode (two
+adjacent stacked input fields with a `/` between).
 
 ## AI Helper
 
@@ -265,25 +313,46 @@ It should not:
 - Override scripted tutor feedback
 - Give away direct answers during active checks unless framed as a hint
 
-Prompt chips:
+Prompt chips (stage-aware — Check stage restricts to hints only so the
+helper can't be coaxed into revealing a graded answer):
 
 - Tell me more
-- Give me a hint
+- Give me a hint   (escalates L1 open question → L2 tool pointer → L3
+                    near-answer; resets per step)
 - Explain another way
 - More practice
 
-Each AI request should include compact lesson context:
+A free-text input sits below the chips. Each request POSTs to
+`/api/ai-helper`, which proxies the Anthropic Messages API
+(`claude-haiku-4-5`) when `ANTHROPIC_API_KEY` is set and returns a
+deterministic canned reply otherwise. Check-stage canned replies
+contain no digits or `/` so a fallback cannot leak numeric answers.
+
+**Chapter memory.** The helper keeps the exchange log within one chapter.
+On chapter change it builds a deterministic one-line summary (chips
+tapped, hint count, last free-text questions) and:
+
+1. Renders it as an amber "Earlier this lesson…" banner above the new
+   chapter's log.
+2. Sends it to `/api/ai-helper` as a `chapterMemory` field, which the
+   server appends to the system prompt so the LLM remembers across
+   chapters without a growing message history.
+
+Each AI request includes compact lesson context:
 
 ```ts
 type AIHelperContext = {
   currentLessonStep: string;
+  currentStage: LessonStage;
   recentTutorMessage: string;
   workspaceState: {
     targetFraction?: string;
     visibleBlocks: string[];
     selectedBlocks: string[];
   };
-  studentQuestion: string;
+  studentQuestion?: string;
+  hintLevel?: 1 | 2 | 3;     // when chipId === "give-hint"
+  chapterMemory?: string;    // one line per past chapter that had activity
 };
 ```
 
@@ -316,11 +385,64 @@ The one-week prototype should include a short complete lesson:
    - Ask the student to build or identify equivalent fractions using the blocks.
 
 5. Check for understanding
-   - Ask a small set of final questions.
-   - Require correct responses before the lesson completes.
+   - Ask five final questions.
+   - Each answer flashes a brief ✓ / ✘ overlay (`CheckFeedbackCard`) for
+     ~1.2 s so the student knows where they stand at the end.
+   - **At or above 4/5 → Celebrate.** Below the bar → a
+     `RetakeCheckCard` overlay reads "Almost there!"; tapping it routes
+     the engine back to `check_q1` with a fresh score. Retakes are
+     unlimited; there is no terminal failure outcome.
 
 6. Completion
    - Celebrate progress and summarize the key idea.
+   - "Show me harder fractions" on the celebration screen flips a
+     `celebrationFreePlay` flag that unlocks the right-panel
+     workspace as a sandbox — full tray, all actions, no satisfaction
+     check.
+
+## Tutor Audio
+
+Two channels, both produced by **`npm run generate-audio`**
+(`scripts/generate-tutor-audio.ts`) and served as static mp3s from
+`public/audio/`:
+
+- **Tutor voice (read-aloud).** ElevenLabs Text-to-Speech. One mp3 per
+  step. A fraction formatter (`spokenPrompt`) rewrites notation like
+  `1/2` to "one half" before the API call so the voice reads
+  naturally. The runtime hook (`useTutorAudio`) auto-plays the current
+  step's mp3 whenever `stepId` changes; a persistent mute toggle
+  (🔊 / 🔇) sits next to the counter pill on the prompt header.
+- **Workspace SFX.** ElevenLabs Sound Generation. Today:
+  - `block_place` — every drag / tap placement (80 ms cooldown so
+    rapid placements feel rhythmic, not machine-gun).
+  - `lesson_complete` — fires once when the lesson outcome first
+    flips to "passed".
+
+Generation is **idempotent**: each entry in `manifest.json` carries a
+hash of `(spoken text + voice id)`, so reruns only call the API for
+prompts that changed. The manifest is tracked in git; the mp3s are not.
+
+**Autoplay policy.** The browser blocks audio playback until the user
+has interacted with the page at least once. We satisfy that
+invisibly: the first global pointer / keydown event triggers a
+silent `play()/pause()` on a shared audio element, after which every
+step's voice can auto-play on transition.
+
+**Coordinating with chapter transitions.** While the StageCard overlay
+is up, `useTutorAudio` is paused (the LessonProvider derives
+`chapterTransitionPending` synchronously from a dismissed-chapter
+ref). The next chapter's prompt only starts speaking after the card
+is tapped.
+
+## Persistence
+
+Profile and lesson progress live in localStorage today, via
+`src/lib/persistence/local-store.ts`. The shape of `Profile` /
+`Progress` mirrors what a Supabase row would carry so the swap is
+mechanical — no `@supabase/*` package, no client, no schema is in the
+repo. First visit shows the `Onboarding` screen; later visits resume
+the saved step + mode and show a `ResumeModal` ("Welcome back, NAME!")
+that offers "Pick up where I left off" or "Start over".
 
 ## Interaction Design Rules
 
@@ -352,8 +474,25 @@ The one-week prototype should include a short complete lesson:
 
 ## Open Questions
 
-- What should the student profile display beyond name, avatar, and current lesson?
-- How much of the AI helper conversation should be preserved in local state during the lesson?
-- How is workspace state persisted across reloads, and what is shown on resume?
-- What is the canonical list of concept tags for this lesson? (Tentative: `whole_partitioning`, `fraction_naming`, `equivalence_concrete`, `equivalence_pattern`, `equivalence_numeric`, `equivalence_reasoning`, `equivalence_open` — see `src/lib/concepts.ts`.)
-- What is the hint escalation policy when the AI helper is asked for help repeatedly? (Implemented: L1 open question → L2 tool pointer → L3 near-answer, resets per step.)
+- ✅ **Concept tags.** Canonical list locked in `src/lib/concepts.ts`:
+  `whole_partitioning`, `fraction_naming`, `equivalence_concrete`,
+  `equivalence_pattern`, `equivalence_numeric`,
+  `equivalence_reasoning`, `equivalence_open`.
+- ✅ **Hint escalation.** L1 open question → L2 tool pointer → L3
+  near-answer; counter shown as `· N/3` on the chip; resets per step.
+- ✅ **AI helper memory.** Per-chapter exchanges persist; on chapter
+  change a deterministic one-line summary is built and pushed to the
+  API as `chapterMemory`. Visible to the student as an
+  "Earlier this lesson…" banner.
+- ✅ **Workspace state on resume.** Workspace resets on every lesson
+  move (including the move triggered by resuming saved progress).
+  Saved progress restores `currentStepId` + `mode` + `xp`.
+- ✅ **Check-stage routing on fail.** Simplified at the user's request
+  to `pass → celebration` or `fail → retake` (unlimited). No terminal
+  failure outcome.
+- 🟡 **Real Supabase wiring.** The local-store mirrors row shape; the
+  swap is mechanical but unbuilt.
+- 🟡 **Voice picker.** Defaults to Rachel; no settings UI to swap.
+- 🟡 **Student profile beyond name + avatar.** Only XP, mastered
+  concepts, and resume-step are tracked; no streaks, badges, or
+  per-lesson history.
