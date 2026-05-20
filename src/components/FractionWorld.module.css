@@ -74,14 +74,25 @@
 
 /* -------- Tray -------- */
 
+/* Tray is a 3-row "fraction wall" — each row sits flush, blocks inside a
+   row size by exact percentage of the row width. The percentage scheme
+   matches what placed bars use on the stage, so the physical width of a
+   tile in the tray equals the physical width of the same tile after it
+   lands on the board. */
 .tray {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end; /* bottoms align so the proportional widths read like bars */
-  gap: 0.5rem;
+  flex-direction: column;
+  gap: 0.35rem;
   padding: 0.6rem;
   background: rgba(0, 0, 0, 0.15);
   border-radius: 0.7rem;
+}
+
+.trayRow {
+  display: flex;
+  gap: 0;
+  align-items: stretch;
+  width: 100%;
 }
 
 /* Tray tiles get the same cookie treatment as placed bars (gradient +
@@ -90,9 +101,14 @@
    the board". The palette CSS var supplies the base color; the layered
    radial-gradients on top simulate two chocolate chips at fixed spots. */
 .trayBlock {
-  /* Width is set inline (proportional to the fraction value). The
-     padding stays generous so labels don't crowd the cookie edges. */
-  padding: 0.5rem 0.6rem;
+  /* Width is set inline as a percentage (proportional to the fraction
+     value). Padding stays small so labels fit inside narrow tiles
+     (1/10 is ~76px wide on a 760px-wide tray). */
+  padding: 0.5rem 0.4rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
   border: 2px solid rgba(31, 39, 51, 0.6);
   border-radius: 0.55rem;
   background-color: var(--block-whole);

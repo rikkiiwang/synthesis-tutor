@@ -37,17 +37,29 @@ function blockColor(denominator: number): string {
 }
 
 /**
- * Width of a tray tile, proportional to its fraction value. 1 whole is the
- * widest tile; 1/10 the narrowest. Below `MIN_TAP_REM` we floor to keep the
- * tile tappable on iPad — that flattens 1/8 and 1/10 to roughly the same
- * width, but the ordering (1 > 1/2 > 1/4 > others) stays visible, which is
- * what we want kids to perceive at a glance.
+ * Tray layout as a "fraction wall": three rows whose widths share the
+ * same reference unit as the stage below it. Every tile's width is the
+ * exact percentage of its fraction value (1 whole = 100%, 1/4 = 25%, …),
+ * so a tile in the tray matches the physical width of the same tile
+ * placed on the stage.
+ *
+ *   row 1:  1
+ *   row 2:  1/2  1/4
+ *   row 3:  1/6  1/8  1/10
+ *
+ * The smallest tile (1/10) is still ~76px wide at the 760px max-width
+ * container — comfortably tappable on iPad. Picking the rows by hand
+ * (rather than letting flex-wrap make the decision) keeps the layout
+ * looking like a textbook fraction wall instead of a scramble.
  */
-const TRAY_BASE_REM = 9; // 1 whole = 9rem ≈ 144px
-const MIN_TAP_REM = 2.4; // ≈ 38px — floor for the smallest fractions
-function trayBlockWidth(type: TrayBlockType): string {
-  const w = (type.numerator / type.denominator) * TRAY_BASE_REM;
-  return `${Math.max(MIN_TAP_REM, w).toFixed(2)}rem`;
+const TRAY_LAYOUT: TrayBlockType[][] = [
+  [TRAY_BLOCK_TYPES[0]],
+  [TRAY_BLOCK_TYPES[1], TRAY_BLOCK_TYPES[2]],
+  [TRAY_BLOCK_TYPES[3], TRAY_BLOCK_TYPES[4], TRAY_BLOCK_TYPES[5]],
+];
+
+function trayBlockWidthPct(type: TrayBlockType): string {
+  return `${((type.numerator / type.denominator) * 100).toFixed(4)}%`;
 }
 
 /**
@@ -602,35 +614,39 @@ export function FractionWorld() {
           data-testid="tray"
           aria-label="Fraction block tray"
         >
-          {TRAY_BLOCK_TYPES.map((type) => (
-            <button
-              key={type.denominator}
-              type="button"
-              data-testid={`tray-block-${type.denominator}`}
-              disabled={!canPlace}
-              className={
-                armed?.denominator === type.denominator
-                  ? `${styles.trayBlock} ${styles.trayBlockArmed}`
-                  : styles.trayBlock
-              }
-              style={{
-                background: blockColor(type.denominator),
-                width: trayBlockWidth(type),
-              }}
-              onClick={() => setArmed(type)}
-              onPointerDown={(e) => onTrayPointerDown(e, type)}
-            >
-              {type.denominator === 1 ? (
-                <span className={styles.trayLabel}>1</span>
-              ) : (
-                <Fraction
-                  n={type.numerator}
-                  d={type.denominator}
-                  size="sm"
-                  tone="inverse"
-                />
-              )}
-            </button>
+          {TRAY_LAYOUT.map((row, rowIdx) => (
+            <div className={styles.trayRow} key={rowIdx}>
+              {row.map((type) => (
+                <button
+                  key={type.denominator}
+                  type="button"
+                  data-testid={`tray-block-${type.denominator}`}
+                  disabled={!canPlace}
+                  className={
+                    armed?.denominator === type.denominator
+                      ? `${styles.trayBlock} ${styles.trayBlockArmed}`
+                      : styles.trayBlock
+                  }
+                  style={{
+                    background: blockColor(type.denominator),
+                    width: trayBlockWidthPct(type),
+                  }}
+                  onClick={() => setArmed(type)}
+                  onPointerDown={(e) => onTrayPointerDown(e, type)}
+                >
+                  {type.denominator === 1 ? (
+                    <span className={styles.trayLabel}>1</span>
+                  ) : (
+                    <Fraction
+                      n={type.numerator}
+                      d={type.denominator}
+                      size="sm"
+                      tone="inverse"
+                    />
+                  )}
+                </button>
+              ))}
+            </div>
           ))}
         </section>
 
